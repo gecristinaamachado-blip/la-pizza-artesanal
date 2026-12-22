@@ -29,8 +29,10 @@
       if (quadros[i]) return quadros[i];
       const img = new Image();
       img.decoding = "async";
-      img.src = src(i);
+      let tentativas = 0;
       img.onload = () => { if (Math.round(atual) === i || desenhado === -1) desenhar(i, true); };
+      img.onerror = () => { if (++tentativas < 3) setTimeout(() => { img.src = src(i) + "?r=" + tentativas; }, 1200 * tentativas); };
+      img.src = src(i);
       return (quadros[i] = img);
     };
     // Carrega em passadas (1 a cada 8, depois 1 a cada 4…) para cobrir o filme inteiro cedo
@@ -41,11 +43,15 @@
       const fila = [], vistos = new Set([0]);
       for (const passo of [8, 4, 2, 1]) for (let i = 0; i < total; i += passo) if (!vistos.has(i)) { vistos.add(i); fila.push(i); }
       let k = 0;
-      const lote = () => { for (let n = 0; n < 6 && k < fila.length; n++) carregar(fila[k++]); if (k < fila.length) setTimeout(lote, 40); };
+      const lote = () => { for (let n = 0; n < 3 && k < fila.length; n++) carregar(fila[k++]); if (k < fila.length) setTimeout(lote, 90); };
       lote();
     };
-    if (imediato) comecar();
-    else new IntersectionObserver(([e], obs) => { if (e.isIntersecting) { comecar(); obs.disconnect(); } },
+    if (imediato) {
+      const gatilhos = ["scroll", "wheel", "touchstart", "pointerdown", "keydown"];
+      const ja = () => { gatilhos.forEach((g) => removeEventListener(g, ja)); comecar(); };
+      gatilhos.forEach((g) => addEventListener(g, ja, { passive: true, once: true }));
+      if (scrollY > 0) ja();
+    } else new IntersectionObserver(([e], obs) => { if (e.isIntersecting) { comecar(); obs.disconnect(); } },
       { rootMargin: "150% 0px" }).observe(cine);
 
     const pronto = (i) => quadros[i] && quadros[i].complete && quadros[i].naturalWidth;
@@ -185,8 +191,12 @@
     }), { rootMargin: "200px 0px" });
     videos.forEach((v) => {
       // no celular, a versão vertical do vídeo (e o pôster dela)
-      if (celular && v.dataset.posterCelular) v.poster = v.dataset.posterCelular;
       vio.observe(v);
+      new IntersectionObserver(([e], o) => {
+        if (!e.isIntersecting) return;
+        v.poster = (celular && v.dataset.posterCelular) || v.dataset.poster || "";
+        o.disconnect();
+      }, { rootMargin: "120% 0px" }).observe(v);
     });
   }
 
@@ -590,7 +600,14 @@
       Object.keys(dados).forEach(carregar);
     }, { rootMargin: "600px 0px" }).observe(palco);
 
-    pintar("a", atual.a); pintar("b", atual.b);
+    const acordar = () => {
+      const cena = palco.querySelector(".pa-cena");
+      if (cena && cena.dataset.srcset) { cena.srcset = cena.dataset.srcset; cena.src = cena.dataset.src; }
+      pintar("a", atual.a); pintar("b", atual.b);
+    };
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(([e], o) => { if (e.isIntersecting) { acordar(); o.disconnect(); } }, { rootMargin: "150% 0px" }).observe(palco);
+    } else acordar();
     const dica = palco.querySelector(".palco-dica");
     if (dica && !matchMedia("(hover: hover)").matches && modo !== "dois") dica.textContent = "Toque na pizza para ver as fatias";
     filtrar(); mostrarInfo();

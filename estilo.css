@@ -848,3 +848,6 @@ html:not(.js) .cta-palco { position: relative; bottom: auto; padding-block: var(
   .marca-texto { display: none; }
   .botao--topo { padding: 6px 12px; font-size: 13px; min-height: 36px; }
 }
+/* contatos do rodapé: área de toque confortável (mínimo de 24 px e espaço entre eles) */
+.rodape-contatos { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.rodape-contatos a { display: inline-flex; align-items: center; min-height: 32px; }
