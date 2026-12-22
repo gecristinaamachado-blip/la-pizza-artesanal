@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://gecristinaamachado-blip.github.io/la-pizza-artesanal/sitemap.xml
