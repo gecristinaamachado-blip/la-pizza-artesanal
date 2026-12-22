@@ -20,7 +20,7 @@
   <link rel="preload" as="image" href="assets/frames/poster.jpg" media="(min-width: 761px)">
   <link rel="preload" as="image" href="assets/frames/poster-celular.webp" media="(max-width: 760px)">
   <link rel="preconnect" href="https://maps.google.com">
-  <link rel="stylesheet" href="estilo.css?v=31">
+  <link rel="stylesheet" href="estilo.css?v=51">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -106,7 +106,7 @@
       </div>
       <div class="cta-palco"><div class="contem acoes cta-palco-linha">
         <a href="#visita" class="botao" data-whats>Reservar mesa</a>
-        <a href="#cardapio" class="botao botao--secundario">Ver os sabores</a>
+        <a href="#montar" class="botao botao--secundario">Ver os sabores</a>
       </div></div>
       <div class="momento momento--direita" data-de="0.36" data-ate="0.62" data-de-m="0.3" data-ate-m="0.6" data-lado="direita">
         <p class="destaque">Do tomate fresco ao manjericão, nada entra por acaso</p>
@@ -130,7 +130,7 @@
       </div>
       <div class="cta-palco"><div class="contem acoes cta-palco-linha">
         <a href="#visita" class="botao" data-whats>Reservar mesa</a>
-        <a href="#cardapio" class="botao botao--secundario">Ver os sabores</a>
+        <a href="#montar" class="botao botao--secundario">Ver os sabores</a>
       </div></div>
     </div>
   </section>
@@ -149,71 +149,132 @@
         <li><h3>A mesa</h3><p>A pizza sai do forno direto para você, ainda estalando.</p></li>
       </ol>
         <div class="acoes secao-acoes" data-revelar>
-          <a href="#cardapio" class="botao">Escolher minha pizza</a>
+          <a href="#montar" class="botao">Escolher minha pizza</a>
           <a href="#visita" class="botao botao--secundario" data-whats>Reservar mesa</a>
         </div>
     </div>
   </section>
 
   <!-- CARDÁPIO: o palco do forno. A pizza escolhida vem para a pá de madeira, fumegando -->
-  <section id="cardapio" class="secao forno-palco" data-secao="lista" aria-label="Cardápio">
-    <div class="palco-fundo" aria-hidden="true"></div>
-    <div class="contem palco-grade">
-      <div class="palco-cabeca" data-revelar>
-        <h2>Escolha o sabor.<span class="cabeca-resto"> A gente cuida do ritual</span></h2>
-        <div class="palco-modos" role="tablist" aria-label="Tipo de pizza">
-          <button type="button" role="tab" class="modo" data-modo="salgada" aria-selected="true">Salgadas</button>
-          <button type="button" role="tab" class="modo" data-modo="doce" aria-selected="false">Doces</button>
-          <button type="button" role="tab" class="modo" data-modo="dois" aria-selected="false">Dois sabores</button>
-        </div>
-      </div>
-
-      <div class="palco-mesa" aria-hidden="true">
-        <canvas class="palco-fumaca"></canvas>
-        <div class="pa">
-          <div class="pa-giro">
-            <img class="pa-cena" data-src="assets/cardapio/cena.webp" data-srcset="assets/cardapio/cena-m.webp 1400w, assets/cardapio/cena.webp 2400w" sizes="(max-width: 760px) 700px, 1400px" alt="" width="2400" height="1120" decoding="async">
-            <div class="pa-pizza">
-              <img class="pizza-base pizza-base--a" alt="" width="1080" height="664" decoding="async">
-              <img class="pizza-base pizza-base--b" alt="" width="1080" height="664" decoding="async">
-            </div>
-            <div class="pa-medida"><span data-amostra>35 cm</span></div>
+  <!-- CARDÁPIO v12: a vitrine (a pizza se completa com a rolagem) e a montagem do pedido -->
+  <section id="cardapio" class="cardapio" data-secao="lista" aria-label="Cardápio">
+    <div class="vitrine">
+      <div class="vitrine-palco">
+        <div class="vitrine-mesa" aria-hidden="true">
+          <img class="vitrine-pa pa-recorte" data-src="assets/cardapio/v12/pa-recorte.webp" data-src-m="assets/cardapio/v12/pa-recorte-m.webp" alt="" width="1570" height="1008" decoding="async">
+          <div class="vitrine-pizza">
+            <img class="vitrine-massa" data-src="assets/cardapio/v12/massa/01-margherita-burrata.webp" data-src-m="assets/cardapio/v12/massa/01-margherita-burrata-m.webp" alt="" width="900" height="900" decoding="async">
+            <img class="vitrine-massa vitrine-massa--doce" data-src="assets/cardapio/v12/massa/10-chocolate-morango.webp" data-src-m="assets/cardapio/v12/massa/10-chocolate-morango-m.webp" alt="" width="900" height="900" decoding="async">
+          <img class="vitrine-borda" data-borda="tradicional" data-nome="Tradicional" data-src="assets/cardapio/v12/borda/tradicional.webp" data-src-m="assets/cardapio/v12/borda/tradicional-m.webp" alt="" width="920" height="920" decoding="async">
+          <img class="vitrine-borda" data-borda="catupiry" data-nome="Catupiry" data-src="assets/cardapio/v12/borda/catupiry.webp" data-src-m="assets/cardapio/v12/borda/catupiry-m.webp" alt="" width="920" height="920" decoding="async">
+          <img class="vitrine-borda" data-borda="cheddar" data-nome="Cheddar" data-src="assets/cardapio/v12/borda/cheddar.webp" data-src-m="assets/cardapio/v12/borda/cheddar-m.webp" alt="" width="920" height="920" decoding="async">
+          <img class="vitrine-borda" data-borda="cream-cheese" data-nome="Cream cheese" data-src="assets/cardapio/v12/borda/cream-cheese.webp" data-src-m="assets/cardapio/v12/borda/cream-cheese-m.webp" alt="" width="920" height="920" decoding="async">
+          <img class="vitrine-borda" data-borda="mucarela" data-nome="Muçarela" data-src="assets/cardapio/v12/borda/mucarela.webp" data-src-m="assets/cardapio/v12/borda/mucarela-m.webp" alt="" width="920" height="920" decoding="async">
+          <img class="vitrine-borda" data-borda="chocolate" data-nome="Chocolate" data-src="assets/cardapio/v12/borda/chocolate.webp" data-src-m="assets/cardapio/v12/borda/chocolate-m.webp" alt="" width="920" height="920" decoding="async">
           </div>
         </div>
-        <p class="fatia-tag"></p>
-      </div>
-
-      <div class="palco-info" aria-live="polite">
-        <p class="info-tipo">Salgada</p>
-        <h3 class="info-nome">Margherita com burrata</h3>
-        <p class="info-desc" data-amostra>Molho de tomate, muçarela, burrata inteira e manjericão</p>
-        <div class="info-metades">
-          <button type="button" class="metade" data-lado="a"><span>Metade esquerda</span><strong>Margherita com burrata</strong></button>
-          <button type="button" class="metade" data-lado="b"><span>Metade direita</span><strong>Diavola</strong></button>
+        <div class="contem vitrine-textos">
+          <div class="vitrine-texto vitrine-texto--1">
+            <h2>Grande, redonda e direto do forno</h2>
+            <p>Massa artesanal aberta na hora, uma por vez, e mais de 10 sabores para escolher.</p>
+          </div>
+          <div class="vitrine-texto vitrine-texto--2">
+            <h2>Agora, a borda recheada</h2>
+            <p>Cinco recheios para fechar a pizza do seu jeito.</p>
+            <p class="vitrine-borda-nome" aria-hidden="true">Borda tradicional</p>
+          </div>
         </div>
-        <ul class="info-fatos">
-          <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 2.5v19M2.5 12h19M5.3 5.3l13.4 13.4M18.7 5.3 5.3 18.7"/></svg><span data-amostra><b class="info-fatias">8</b> fatias</span></li>
-          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12h19M2.5 8v8M21.5 8v8M7 10.5v3M12 10v4M17 10.5v3"/></svg><span data-amostra><b class="info-tamanho">35 cm</b> de diâmetro</span></li>
-        </ul>
-        <a href="#visita" class="botao info-acao" data-whats>Quero essa na minha mesa</a>
-        <p class="palco-dica">Passe o mouse sobre a pizza para ver as fatias</p>
+        <div class="cta-palco"><div class="contem acoes cta-palco-linha">
+          <a href="#montar" class="botao">Montar minha pizza</a>
+          <a href="#visita" class="botao botao--secundario" data-whats>Reservar mesa</a>
+        </div></div>
       </div>
+    </div>
 
-      <div class="palco-carrossel">
-      <button type="button" class="carrossel-seta carrossel-seta--antes" aria-label="Sabores anteriores"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
-      <ul class="palco-trilho" aria-label="Sabores">
-        <li><button type="button" class="sabor" data-id="01-margherita-burrata" data-tipo="salgada" data-fatias="8" data-tamanho="35 cm"><img src="assets/cardapio/pizzas/01-margherita-burrata-p.webp" alt="" width="380" height="234" loading="lazy"><span class="sabor-nome">Margherita com burrata</span><span class="sabor-desc" data-amostra>Molho de tomate, muçarela, burrata inteira e manjericão</span></button></li>
-        <li><button type="button" class="sabor" data-id="02-parma-rucula-parmesao" data-tipo="salgada" data-fatias="8" data-tamanho="35 cm"><img src="assets/cardapio/pizzas/02-parma-rucula-parmesao-p.webp" alt="" width="380" height="234" loading="lazy"><span class="sabor-nome">Parma, rúcula e parmesão</span><span class="sabor-desc" data-amostra>Molho de tomate, muçarela, presunto parma, rúcula e lascas de parmesão</span></button></li>
-        <li><button type="button" class="sabor" data-id="03-funghi-trufado" data-tipo="salgada" data-fatias="8" data-tamanho="35 cm"><img src="assets/cardapio/pizzas/03-funghi-trufado-p.webp" alt="" width="380" height="234" loading="lazy"><span class="sabor-nome">Funghi trufado</span><span class="sabor-desc" data-amostra>Muçarela, cogumelos salteados e azeite trufado</span></button></li>
-        <li><button type="button" class="sabor" data-id="04-diavola" data-tipo="salgada" data-fatias="8" data-tamanho="35 cm"><img src="assets/cardapio/pizzas/04-diavola-p.webp" alt="" width="380" height="234" loading="lazy"><span class="sabor-nome">Diavola</span><span class="sabor-desc" data-amostra>Molho de tomate, muçarela, salame picante, pimenta e manjericão</span></button></li>
-        <li><button type="button" class="sabor" data-id="05-quatro-queijos" data-tipo="salgada" data-fatias="8" data-tamanho="35 cm"><img src="assets/cardapio/pizzas/05-quatro-queijos-p.webp" alt="" width="380" height="234" loading="lazy"><span class="sabor-nome">Quatro queijos</span><span class="sabor-desc" data-amostra>Muçarela, gorgonzola, parmesão e requeijão cremoso</span></button></li>
-        <li><button type="button" class="sabor" data-id="06-calabresa-artesanal" data-tipo="salgada" data-fatias="8" data-tamanho="35 cm"><img src="assets/cardapio/pizzas/06-calabresa-artesanal-p.webp" alt="" width="380" height="234" loading="lazy"><span class="sabor-nome">Calabresa artesanal</span><span class="sabor-desc" data-amostra>Molho de tomate, muçarela, calabresa fatiada e cebola roxa</span></button></li>
-        <li><button type="button" class="sabor" data-id="07-frango-catupiry" data-tipo="salgada" data-fatias="8" data-tamanho="35 cm"><img src="assets/cardapio/pizzas/07-frango-catupiry-p.webp" alt="" width="380" height="234" loading="lazy"><span class="sabor-nome">Frango com catupiry</span><span class="sabor-desc" data-amostra>Frango desfiado, catupiry, milho e salsinha</span></button></li>
-        <li><button type="button" class="sabor" data-id="08-portuguesa-premium" data-tipo="salgada" data-fatias="8" data-tamanho="35 cm"><img src="assets/cardapio/pizzas/08-portuguesa-premium-p.webp" alt="" width="380" height="234" loading="lazy"><span class="sabor-nome">Portuguesa premium</span><span class="sabor-desc" data-amostra>Presunto, ovos, azeitona preta, pimentão e cebola roxa</span></button></li>
-        <li><button type="button" class="sabor" data-id="09-caprese" data-tipo="salgada" data-fatias="8" data-tamanho="35 cm"><img src="assets/cardapio/pizzas/09-caprese-p.webp" alt="" width="380" height="234" loading="lazy"><span class="sabor-nome">Caprese</span><span class="sabor-desc" data-amostra>Muçarela de búfala, tomate assado, pesto e manjericão</span></button></li>
-        <li><button type="button" class="sabor" data-id="10-chocolate-morango" data-tipo="doce" data-fatias="8" data-tamanho="35 cm"><img src="assets/cardapio/pizzas/10-chocolate-morango-p.webp" alt="" width="380" height="234" loading="lazy"><span class="sabor-nome">Chocolate com morango</span><span class="sabor-desc" data-amostra>Chocolate, morangos frescos e raspas de chocolate branco</span></button></li>
-      </ul>
-      <button type="button" class="carrossel-seta carrossel-seta--depois" aria-label="Próximos sabores"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    <div id="montar" class="montar">
+      <div class="contem montar-grade">
+        <div class="montar-cabeca">
+          <h2>Monte o seu pedido</h2>
+          <div class="palco-modos" role="tablist" aria-label="Tipo de pizza">
+            <button type="button" role="tab" class="modo" data-modo="salgada" aria-selected="true">Salgadas</button>
+            <button type="button" role="tab" class="modo" data-modo="doce" aria-selected="false">Doces</button>
+            <button type="button" role="tab" class="modo" data-modo="dois" aria-selected="false">Meio a meio</button>
+          </div>
+        </div>
+
+        <div class="montar-fixa">
+        <div class="montar-mesa" aria-hidden="true">
+          <img class="montar-pa pa-recorte" data-src="assets/cardapio/v12/pa-recorte.webp" data-src-m="assets/cardapio/v12/pa-recorte-m.webp" alt="" width="1570" height="1008" decoding="async">
+          <canvas class="palco-fumaca"></canvas>
+          <div class="pz">
+            <div class="pz-base">
+              <img class="pz-massa pz-massa--a" alt="" width="900" height="900" decoding="async">
+              <img class="pz-massa pz-massa--b" alt="" width="900" height="900" decoding="async">
+            </div>
+            <div class="pz-fatias pz-fatias--massa"></div>
+            <img class="pz-borda" alt="" width="920" height="920" decoding="async">
+            <div class="pz-fatias pz-fatias--borda"></div>
+          </div>
+          <p class="fatia-tag"></p>
+        </div>
+        </div>
+
+        <div class="montar-painel" aria-live="polite">
+          <p class="info-tipo">Salgada</p>
+          <h3 class="info-nome">Margherita com burrata</h3>
+          <p class="info-desc" data-amostra>Molho de tomate, muçarela, burrata inteira e manjericão</p>
+          <p class="info-fatos"><span data-amostra>8 fatias</span> · <span data-amostra>35 cm</span></p>
+          <div class="info-metades">
+            <button type="button" class="metade" data-lado="a"><span>Metade esquerda</span><strong>Margherita com burrata</strong></button>
+            <button type="button" class="metade" data-lado="b"><span>Metade direita</span><strong>Diavola</strong></button>
+          </div>
+          <fieldset class="bordas">
+            <legend>Escolha a borda</legend>
+            <div class="carrossel bordas-carrossel">
+            <button type="button" class="carrossel-seta carrossel-seta--antes" aria-label="Bordas anteriores"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+            <div class="bordas-lista carrossel-trilho">
+            <label class="borda-opcao"><input type="radio" name="borda" value="tradicional" data-preco="0"><img src="assets/cardapio/v12/borda/tradicional-p.webp" alt="" width="160" height="160" loading="lazy" decoding="async" draggable="false"><span class="borda-nome">Tradicional</span><span class="borda-preco" data-amostra>sem recheio</span></label>
+            <label class="borda-opcao"><input type="radio" name="borda" value="catupiry" data-preco="12"><img src="assets/cardapio/v12/borda/catupiry-p.webp" alt="" width="160" height="160" loading="lazy" decoding="async" draggable="false"><span class="borda-nome">Catupiry</span><span class="borda-preco" data-amostra>+ R$ 12,00</span></label>
+            <label class="borda-opcao"><input type="radio" name="borda" value="cheddar" data-preco="12"><img src="assets/cardapio/v12/borda/cheddar-p.webp" alt="" width="160" height="160" loading="lazy" decoding="async" draggable="false"><span class="borda-nome">Cheddar</span><span class="borda-preco" data-amostra>+ R$ 12,00</span></label>
+            <label class="borda-opcao"><input type="radio" name="borda" value="cream-cheese" data-preco="14"><img src="assets/cardapio/v12/borda/cream-cheese-p.webp" alt="" width="160" height="160" loading="lazy" decoding="async" draggable="false"><span class="borda-nome">Cream cheese</span><span class="borda-preco" data-amostra>+ R$ 14,00</span></label>
+            <label class="borda-opcao"><input type="radio" name="borda" value="mucarela" data-preco="12"><img src="assets/cardapio/v12/borda/mucarela-p.webp" alt="" width="160" height="160" loading="lazy" decoding="async" draggable="false"><span class="borda-nome">Muçarela</span><span class="borda-preco" data-amostra>+ R$ 12,00</span></label>
+            <label class="borda-opcao"><input type="radio" name="borda" value="chocolate" data-preco="14"><img src="assets/cardapio/v12/borda/chocolate-p.webp" alt="" width="160" height="160" loading="lazy" decoding="async" draggable="false"><span class="borda-nome">Chocolate</span><span class="borda-preco" data-amostra>+ R$ 14,00</span></label>
+            </div>
+            <button type="button" class="carrossel-seta carrossel-seta--depois" aria-label="Próximas bordas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+            </div>
+          </fieldset>
+          <div class="montar-compra">
+            <div class="qtd" role="group" aria-label="Quantidade">
+              <button type="button" class="qtd-menos" aria-label="Diminuir quantidade">−</button>
+              <output class="qtd-valor" aria-live="polite">1</output>
+              <button type="button" class="qtd-mais" aria-label="Aumentar quantidade">+</button>
+            </div>
+            <button type="button" class="botao montar-adicionar">Adicionar<span class="so-largo"> ao pedido</span><span class="montar-total" data-amostra></span></button>
+          </div>
+          <p class="palco-dica">Passe o mouse sobre a pizza para ver as fatias</p>
+        </div>
+
+        <div class="palco-carrossel carrossel">
+          <button type="button" class="carrossel-seta carrossel-seta--antes" aria-label="Sabores anteriores"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+          <ul class="palco-trilho carrossel-trilho" aria-label="Sabores">
+        <li><button type="button" class="sabor" data-id="01-margherita-burrata" data-tipo="salgada" data-preco="89.00"><img src="assets/cardapio/v12/massa/01-margherita-burrata-p.webp" alt="" width="240" height="240" loading="lazy" decoding="async"><span class="sabor-nome">Margherita com burrata</span><span class="sabor-desc" data-amostra>Molho de tomate, muçarela, burrata inteira e manjericão</span><span class="sabor-preco" data-amostra>R$ 89,00</span></button></li>
+        <li><button type="button" class="sabor" data-id="02-parma-rucula-parmesao" data-tipo="salgada" data-preco="92.00"><img src="assets/cardapio/v12/massa/02-parma-rucula-parmesao-p.webp" alt="" width="240" height="240" loading="lazy" decoding="async"><span class="sabor-nome">Parma, rúcula e parmesão</span><span class="sabor-desc" data-amostra>Molho de tomate, muçarela, presunto parma, rúcula e lascas de parmesão</span><span class="sabor-preco" data-amostra>R$ 92,00</span></button></li>
+        <li><button type="button" class="sabor" data-id="03-funghi-trufado" data-tipo="salgada" data-preco="86.00"><img src="assets/cardapio/v12/massa/03-funghi-trufado-p.webp" alt="" width="240" height="240" loading="lazy" decoding="async"><span class="sabor-nome">Funghi trufado</span><span class="sabor-desc" data-amostra>Muçarela, cogumelos salteados e azeite trufado</span><span class="sabor-preco" data-amostra>R$ 86,00</span></button></li>
+        <li><button type="button" class="sabor" data-id="04-diavola" data-tipo="salgada" data-preco="79.00"><img src="assets/cardapio/v12/massa/04-diavola-p.webp" alt="" width="240" height="240" loading="lazy" decoding="async"><span class="sabor-nome">Diavola</span><span class="sabor-desc" data-amostra>Molho de tomate, muçarela, salame picante, pimenta e manjericão</span><span class="sabor-preco" data-amostra>R$ 79,00</span></button></li>
+        <li><button type="button" class="sabor" data-id="05-quatro-queijos" data-tipo="salgada" data-preco="82.00"><img src="assets/cardapio/v12/massa/05-quatro-queijos-p.webp" alt="" width="240" height="240" loading="lazy" decoding="async"><span class="sabor-nome">Quatro queijos</span><span class="sabor-desc" data-amostra>Muçarela, gorgonzola, parmesão e requeijão cremoso</span><span class="sabor-preco" data-amostra>R$ 82,00</span></button></li>
+        <li><button type="button" class="sabor" data-id="06-calabresa-artesanal" data-tipo="salgada" data-preco="69.00"><img src="assets/cardapio/v12/massa/06-calabresa-artesanal-p.webp" alt="" width="240" height="240" loading="lazy" decoding="async"><span class="sabor-nome">Calabresa artesanal</span><span class="sabor-desc" data-amostra>Molho de tomate, muçarela, calabresa fatiada e cebola roxa</span><span class="sabor-preco" data-amostra>R$ 69,00</span></button></li>
+        <li><button type="button" class="sabor" data-id="07-frango-catupiry" data-tipo="salgada" data-preco="72.00"><img src="assets/cardapio/v12/massa/07-frango-catupiry-p.webp" alt="" width="240" height="240" loading="lazy" decoding="async"><span class="sabor-nome">Frango com catupiry</span><span class="sabor-desc" data-amostra>Frango desfiado, catupiry, milho e salsinha</span><span class="sabor-preco" data-amostra>R$ 72,00</span></button></li>
+        <li><button type="button" class="sabor" data-id="08-portuguesa-premium" data-tipo="salgada" data-preco="76.00"><img src="assets/cardapio/v12/massa/08-portuguesa-premium-p.webp" alt="" width="240" height="240" loading="lazy" decoding="async"><span class="sabor-nome">Portuguesa premium</span><span class="sabor-desc" data-amostra>Presunto, ovos, azeitona preta, pimentão e cebola roxa</span><span class="sabor-preco" data-amostra>R$ 76,00</span></button></li>
+        <li><button type="button" class="sabor" data-id="09-caprese" data-tipo="salgada" data-preco="79.00"><img src="assets/cardapio/v12/massa/09-caprese-p.webp" alt="" width="240" height="240" loading="lazy" decoding="async"><span class="sabor-nome">Caprese</span><span class="sabor-desc" data-amostra>Muçarela de búfala, tomate assado, pesto e manjericão</span><span class="sabor-preco" data-amostra>R$ 79,00</span></button></li>
+        <li><button type="button" class="sabor" data-id="10-chocolate-morango" data-tipo="doce" data-preco="69.00"><img src="assets/cardapio/v12/massa/10-chocolate-morango-p.webp" alt="" width="240" height="240" loading="lazy" decoding="async"><span class="sabor-nome">Chocolate com morango</span><span class="sabor-desc" data-amostra>Chocolate ao leite, morangos frescos e raspas de chocolate branco</span><span class="sabor-preco" data-amostra>R$ 69,00</span></button></li>
+        <li><button type="button" class="sabor" data-id="11-brigadeiro" data-tipo="doce" data-preco="62.00"><img src="assets/cardapio/v12/massa/11-brigadeiro-p.webp" alt="" width="240" height="240" loading="lazy" decoding="async"><span class="sabor-nome">Brigadeiro</span><span class="sabor-desc" data-amostra>Creme de brigadeiro, granulado e brigadeiros inteiros</span><span class="sabor-preco" data-amostra>R$ 62,00</span></button></li>
+        <li><button type="button" class="sabor" data-id="12-romeu-julieta" data-tipo="doce" data-preco="64.00"><img src="assets/cardapio/v12/massa/12-romeu-julieta-p.webp" alt="" width="240" height="240" loading="lazy" decoding="async"><span class="sabor-nome">Romeu e Julieta</span><span class="sabor-desc" data-amostra>Muçarela derretida com cubos de goiabada</span><span class="sabor-preco" data-amostra>R$ 64,00</span></button></li>
+        <li><button type="button" class="sabor" data-id="13-banana-canela" data-tipo="doce" data-preco="59.00"><img src="assets/cardapio/v12/massa/13-banana-canela-p.webp" alt="" width="240" height="240" loading="lazy" decoding="async"><span class="sabor-nome">Banana com canela</span><span class="sabor-desc" data-amostra>Banana caramelizada, açúcar com canela e leite condensado</span><span class="sabor-preco" data-amostra>R$ 59,00</span></button></li>
+        <li><button type="button" class="sabor" data-id="14-prestigio" data-tipo="doce" data-preco="64.00"><img src="assets/cardapio/v12/massa/14-prestigio-p.webp" alt="" width="240" height="240" loading="lazy" decoding="async"><span class="sabor-nome">Prestígio</span><span class="sabor-desc" data-amostra>Chocolate meio amargo e coco fresco ralado</span><span class="sabor-preco" data-amostra>R$ 64,00</span></button></li>
+        <li><button type="button" class="sabor" data-id="15-chocolate-branco-frutas" data-tipo="doce" data-preco="72.00"><img src="assets/cardapio/v12/massa/15-chocolate-branco-frutas-p.webp" alt="" width="240" height="240" loading="lazy" decoding="async"><span class="sabor-nome">Chocolate branco e frutas vermelhas</span><span class="sabor-desc" data-amostra>Chocolate branco, framboesa, mirtilo e amora</span><span class="sabor-preco" data-amostra>R$ 72,00</span></button></li>
+          </ul>
+          <button type="button" class="carrossel-seta carrossel-seta--depois" aria-label="Próximos sabores"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+        </div>
       </div>
     </div>
   </section>
@@ -233,7 +294,7 @@
       </div>
       <div class="cta-palco"><div class="contem acoes cta-palco-linha">
         <a href="#visita" class="botao" data-whats>Reservar mesa</a>
-        <a href="#cardapio" class="botao botao--secundario">Ver os sabores</a>
+        <a href="#montar" class="botao botao--secundario">Ver os sabores</a>
       </div></div>
     </div>
   </section>
@@ -267,7 +328,7 @@
   </section>
 
   <!-- TELA: o espaço kids, foto parada com o texto passando por cima -->
-  <section id="kids" class="tela-video tela-video--kids" data-secao="kids" aria-label="Espaço kids">
+  <section id="kids" class="tela-video tela-video--kids tela-video--leitura" data-secao="kids" aria-label="Espaço kids">
     <div class="tela-video-palco">
       <img class="tela-video-midia" src="assets/img/casa/espaco-kids.webp" srcset="assets/img/casa/espaco-kids-m.webp 960w, assets/img/casa/espaco-kids.webp 1792w" sizes="100vw" alt="Espaço kids colorido com escorregador, piscina de bolinhas e crianças brincando, com o salão e o forno a lenha ao fundo" width="1792" height="1008" loading="lazy" decoding="async">
       <div class="tela-video-sombra"></div>
@@ -278,13 +339,13 @@
       </div>
       <div class="cta-palco"><div class="contem acoes cta-palco-linha">
         <a href="#visita" class="botao" data-whats>Reservar mesa<span class="so-largo"> para a família</span></a>
-        <a href="#cardapio" class="botao botao--secundario">Ver os sabores</a>
+        <a href="#montar" class="botao botao--secundario">Ver os sabores</a>
       </div></div>
     </div>
   </section>
 
   <!-- TELA: o vídeo da mesa cheia, só ele, com a frase por cima -->
-  <section id="sobre" class="tela-video tela-video--conversas" data-secao="sobre" aria-label="Sobre a pizzaria">
+  <section id="sobre" class="tela-video tela-video--conversas tela-video--leitura" data-secao="sobre" aria-label="Sobre a pizzaria">
     <div class="tela-video-palco">
       <video class="tela-video-midia" data-auto data-src="assets/video/mesa.mp4" data-src-celular="assets/video/mesa-celular.mp4" data-poster="assets/video/mesa.webp" data-poster-celular="assets/video/mesa-celular.webp" muted loop playsinline preload="none" aria-hidden="true"></video>
       <div class="tela-video-sombra"></div>
@@ -418,11 +479,64 @@
   </div>
 </footer>
 
+<!-- Carrinho: botão flutuante, aviso de item adicionado e cupom do pedido -->
+<button type="button" class="carrinho" hidden aria-haspopup="dialog">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 10.2a1.5 1.5 0 0 0 1.5 1.1h8.6a1.5 1.5 0 0 0 1.4-1l2.1-6.3H6.2"/><circle cx="9.5" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/></svg>
+  <span class="carrinho-texto">Seu pedido</span>
+  <span class="carrinho-qtd">0</span>
+  <span class="carrinho-total"></span>
+</button>
+<div class="aviso" role="status" hidden>
+  <img class="aviso-foto" alt="" width="64" height="64">
+  <div class="aviso-texto"><strong>Adicionada ao pedido</strong><span class="aviso-item"></span></div>
+  <div class="aviso-acoes">
+    <button type="button" class="botao botao--secundario aviso-continuar">Escolher outra</button>
+    <button type="button" class="botao aviso-fechar">Fechar pedido</button>
+  </div>
+</div>
+<dialog class="cupom" aria-labelledby="cupom-titulo">
+  <form class="cupom-papel" method="dialog" novalidate>
+    <img class="cupom-marca" src="assets/logo-marca.webp" alt="" width="640" height="640" loading="lazy" aria-hidden="true">
+    <button type="button" class="cupom-x" aria-label="Fechar o cupom">×</button>
+    <header class="cupom-topo">
+      <img src="assets/logo.webp" alt="" width="56" height="56">
+      <div>
+        <p class="cupom-casa">La Pizza Artesanal</p>
+        <h2 id="cupom-titulo">Cupom do pedido</h2>
+        <p class="cupom-num"></p>
+      </div>
+    </header>
+    <p class="cupom-onde">Para comer na pizzaria · Rua Armando de Amorim, 197 · Cordeiros, Itajaí</p>
+    <ul class="cupom-itens"></ul>
+    <p class="cupom-vazio">Seu pedido está vazio. Escolha uma pizza no cardápio.</p>
+    <div class="cupom-soma"><span>Total</span><strong class="cupom-total" data-amostra></strong></div>
+    <div class="cupom-dados">
+      <label class="cupom-campo cupom-campo--inteiro"><span>Seu nome</span><input name="nome" autocomplete="name" required></label>
+      <label class="cupom-campo"><span>Dia</span><select name="dia" required></select></label>
+      <label class="cupom-campo"><span>Horário</span><select name="hora" required></select></label>
+      <label class="cupom-campo"><span>Pessoas na mesa</span><select name="pessoas" required></select></label>
+      <label class="cupom-campo"><span>Observação</span><input name="obs" placeholder="Opcional"></label>
+    </div>
+    <p class="cupom-erro" role="alert"></p>
+    <div class="cupom-acoes">
+      <button type="button" class="botao botao--secundario cupom-voltar">Continuar escolhendo</button>
+      <button type="submit" class="botao cupom-confirmar">Confirmar pedido</button>
+    </div>
+    <div class="cupom-feito">
+      <p class="cupom-carimbo" aria-hidden="true">Pedido confirmado</p>
+      <p>Abrimos o WhatsApp da pizzaria com o seu cupom pronto. É só tocar em enviar: a casa responde confirmando a mesa e o horário.</p>
+      <div class="cupom-acoes">
+        <a class="botao cupom-reenviar" target="_blank" rel="noopener" href="#visita">Abrir o WhatsApp de novo</a>
+        <button type="button" class="botao botao--secundario cupom-novo">Fazer um novo pedido</button>
+      </div>
+    </div>
+  </form>
+</dialog>
 <a class="whats" data-whats target="_blank" rel="noopener" aria-label="Conversar no WhatsApp" href="#visita">
   <svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16 3C9 3 3.3 8.6 3.3 15.6c0 2.4.7 4.7 1.9 6.7L3 29l6.9-2.1c1.9 1 4 1.6 6.1 1.6 7 0 12.7-5.6 12.7-12.6S23 3 16 3Zm0 23.1c-1.9 0-3.8-.5-5.4-1.5l-.4-.2-4.1 1.2 1.3-4-.3-.4a10.4 10.4 0 0 1-1.6-5.6C5.5 9.8 10.2 5.2 16 5.2s10.5 4.6 10.5 10.4S21.8 26.1 16 26.1Zm5.8-7.8c-.3-.2-1.9-.9-2.2-1-.3-.1-.5-.2-.7.2-.2.3-.8 1-1 1.2-.2.2-.4.2-.7.1-.3-.2-1.3-.5-2.5-1.6-.9-.8-1.6-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.5-.6.3-.5c.1-.2 0-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.8s1.2 3.2 1.4 3.4c.2.2 2.4 3.6 5.7 5 .8.4 1.4.6 1.9.7.8.3 1.6.2 2.2.1.7-.1 1.9-.8 2.2-1.5.3-.7.3-1.4.2-1.5-.1-.2-.3-.3-.6-.4Z"/></svg>
 </a>
 
 <script src="config.js?v=9"></script>
-<script src="app.js?v=25"></script>
+<script src="app.js?v=53"></script>
 </body>
 </html>

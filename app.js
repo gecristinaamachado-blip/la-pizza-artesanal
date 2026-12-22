@@ -1,5 +1,8 @@
 (() => {
   const S = window.SITE || {};
+  // observadores guardados: o navegador pode descartar um IntersectionObserver sem referência antes de ele avisar
+  const guardados = [];
+  const reter = (o) => (guardados.push(o), o);
   const reduzir = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const celular = matchMedia("(max-width: 760px)").matches;
 
@@ -55,8 +58,8 @@
       };
       gatilhos.forEach((g) => addEventListener(g, ja, { passive: true, once: true }));
       if (scrollY > 0) ja();
-    } else new IntersectionObserver(([e], obs) => { if (e.isIntersecting) { comecar(); obs.disconnect(); } },
-      { rootMargin: "150% 0px" }).observe(cine);
+    } else reter(new IntersectionObserver(([e], obs) => { if (e.isIntersecting) { comecar(); obs.disconnect(); } },
+      { rootMargin: "150% 0px" })).observe(cine);
 
     const pronto = (i) => quadros[i] && quadros[i].complete && quadros[i].naturalWidth;
     const maisProximo = (i) => {
@@ -154,6 +157,7 @@
   document.querySelectorAll(".tela-video").forEach((sec) => {
     const texto = sec.querySelector(".tela-video-texto");
     if (!texto) return;
+    const leitura = sec.classList.contains("tela-video--leitura");
     let ultimo = -1;
     efeitos.push(() => {
       if (!perto(sec, 0.2)) return;
@@ -161,6 +165,17 @@
       const chave = Math.round(p * 1000);
       if (chave === ultimo) return;
       ultimo = chave;
+      if (leitura) {
+        // o texto sobe junto com a rolagem (na mesma velocidade), para no lugar para ser lido
+        // e depois sai para cima, também junto com a rolagem
+        const curso = sec.offsetHeight - innerHeight, A = 0.24, B = 0.72;
+        const entra = limitar(p / A), sai = limitar((p - B) / (1 - B));
+        const y = (1 - entra) * curso * A - sai * curso * (1 - B);
+        texto.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0)`;
+        texto.style.opacity = Math.min(1, 0.15 + entra * 1.6).toFixed(3);
+        texto.style.pointerEvents = entra > 0.6 ? "" : "none";
+        return;
+      }
       const entra = suave(limitar(p / 0.3)), sai = suave(limitar((p - 0.62) / 0.28));
       texto.style.transform = `translate3d(0, ${((1 - entra) * 34 - sai * 46).toFixed(2)}svh, 0)`;
       texto.style.opacity = (entra * (1 - sai)).toFixed(3);
@@ -196,11 +211,11 @@
     videos.forEach((v) => {
       // no celular, a versão vertical do vídeo (e o pôster dela)
       vio.observe(v);
-      new IntersectionObserver(([e], o) => {
+      reter(new IntersectionObserver(([e], o) => {
         if (!e.isIntersecting) return;
         v.poster = (celular && v.dataset.posterCelular) || v.dataset.poster || "";
         o.disconnect();
-      }, { rootMargin: "120% 0px" }).observe(v);
+      }, { rootMargin: "120% 0px" })).observe(v);
     });
   }
 
@@ -215,7 +230,7 @@
   };
   // some também sobre o rodapé, que já tem o próprio botão de reserva
   // no celular os botões de cada seção ficam no lugar do flutuante (um não cobre o outro)
-  const cobrir = [formEl, document.querySelector(".rodape"), ...(celular ? [document.querySelector(".palco-trilho"), ...document.querySelectorAll(".cta-palco")] : [])].filter(Boolean);
+  const cobrir = [formEl, document.querySelector(".rodape"), ...(celular ? [document.querySelector(".palco-trilho"), document.querySelector(".montar-compra"), ...document.querySelectorAll(".cta-palco")] : [])].filter(Boolean);
   const naTela = new Set();
   if (cobrir.length) {
     const io2 = new IntersectionObserver((es) => {
@@ -260,140 +275,227 @@
     document.querySelectorAll("[data-whats]").forEach((a) => { a.href = url; a.target = "_blank"; a.rel = "noopener"; });
   }
 
-  /* ── Cardápio: o palco do forno ───────────────────────────────────────
-     A pizza escolhida vem da boca do forno para a pá. Ao passar o mouse, ela
-     se abre em fatias e a fatia apontada levanta. "Dois sabores" monta a pizza
-     meia a meia na tela. A fumaça é desenhada num canvas só enquanto a seção
-     está na tela. */
-  const palco = document.querySelector(".forno-palco");
-  if (palco) {
-    const calmo = matchMedia("(prefers-reduced-motion: reduce)").matches && !/[?&]movimento\b/.test(location.search);
-    const mesa = palco.querySelector(".palco-mesa");
-    const pa = palco.querySelector(".pa");
-    const giro = palco.querySelector(".pa-giro");
-    const pizza = palco.querySelector(".pa-pizza");
-    const baseA = palco.querySelector(".pizza-base--a");
-    const baseB = palco.querySelector(".pizza-base--b");
-    const tag = palco.querySelector(".fatia-tag");
-    const botoes = [...palco.querySelectorAll(".sabor")];
-    const modos = [...palco.querySelectorAll(".modo")];
-    const metades = [...palco.querySelectorAll(".metade")];
-    const info = {
-      tipo: palco.querySelector(".info-tipo"), nome: palco.querySelector(".info-nome"),
-      desc: palco.querySelector(".info-desc"), fatias: palco.querySelector(".info-fatias"),
-      tamanho: palco.querySelector(".info-tamanho"), acao: palco.querySelector(".info-acao"),
-      medida: palco.querySelector(".pa-medida span"),
+  /* ── Cardápio v12 ─────────────────────────────────────────────────────
+     1. Vitrine: com a rolagem a pizza chega girando na pá e a borda recheada se fecha em volta.
+     2. Montagem: sabor (ou meio a meio), borda, quantidade; a pizza se abre em fatias no mouse.
+     3. Carrinho: o pedido fica guardado no aparelho até ser enviado.
+     4. Cupom: revisão, dados da mesa e envio pronto pelo WhatsApp. */
+  const calmo = reduzir && !/[?&]movimento\b/.test(location.search);
+  const animar = (el, quadros, opc) => {
+    if (!el || !el.animate) return Promise.resolve();
+    if (calmo) quadros = quadros.map(({ transform, ...q }) => q);
+    return el.animate(quadros, opc).finished.catch(() => {});
+  };
+  const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+  const reais = (v) => brl.format(v).replace(/\u00a0/g, " ");
+  // carrega quando a seção se aproxima; a rolagem confere também, para quem chega direto por um link (#montar)
+  const quandoPerto = (el, fn, margem = "150% 0px") => {
+    if (!el) return;
+    if (!("IntersectionObserver" in window)) return fn();
+    let feito = false;
+    const ir = () => { if (feito) return; feito = true; o.disconnect(); removeEventListener("scroll", conferir); fn(); };
+    const conferir = () => { const r = el.getBoundingClientRect(); if (r.bottom > -innerHeight * 1.5 && r.top < innerHeight * 2.5) ir(); };
+    const o = new IntersectionObserver(([e]) => e.isIntersecting && ir(), { rootMargin: margem });
+    reter(o).observe(el);
+    addEventListener("scroll", conferir, { passive: true });
+    requestAnimationFrame(conferir);
+  };
+  const fonte = (img) => (celular && img.dataset.srcM) || img.dataset.src;
+
+  /* 1 · Vitrine */
+  const vit = document.querySelector(".vitrine");
+  if (vit) {
+    const pizzaV = vit.querySelector(".vitrine-pizza");
+    const bordasV = [...vit.querySelectorAll(".vitrine-borda")];
+    const t1 = vit.querySelector(".vitrine-texto--1"), t2 = vit.querySelector(".vitrine-texto--2");
+    const nomeB = vit.querySelector(".vitrine-borda-nome");
+    const doceV = vit.querySelector(".vitrine-massa--doce");
+    const nomes = bordasV.map((b) => (b.dataset.borda === "tradicional" ? "Borda tradicional" : `Borda de ${b.dataset.nome.toLowerCase()}`));
+    quandoPerto(vit, () => vit.querySelectorAll("img[data-src]").forEach((i) => (i.src = fonte(i))));
+    const mostrar = (el, a, y) => {
+      el.style.opacity = a.toFixed(3);
+      el.style.transform = `translate3d(0, ${y.toFixed(2)}svh, 0)${celular || innerWidth <= 900 ? "" : " translateY(-50%)"}`;
+      el.style.pointerEvents = a > 0.5 ? "" : "none";
     };
-    const caminho = (id) => `assets/cardapio/pizzas/${id}.webp`;
+    let ultimo = -1, nomeAtual = "";
+    efeitos.push(() => {
+      if (!perto(vit, 0.2)) return;
+      const p = progressoFixo(vit);
+      const chave = Math.round(p * 2000);
+      if (chave === ultimo) return;
+      ultimo = chave;
+      // a pizza chega girando e cresce até pousar na pá; depois segue girando devagar com a rolagem
+      const e = suave(limitar(p / 0.26));
+      const giro = (1 - e) * -140 + p * 50;
+      pizzaV.style.transform = `translate3d(0, ${((1 - e) * 22).toFixed(2)}%, 0) scale(${(0.62 + 0.38 * e).toFixed(4)}) rotate(${giro.toFixed(2)}deg)`;
+      pizzaV.style.opacity = (0.15 + 0.85 * e).toFixed(3);
+      // a borda se fecha em volta (0,30 → 0,48) e depois troca de recheio a cada trecho da rolagem
+      const f = suave(limitar((p - 0.3) / 0.18));
+      const q = limitar((p - 0.5) / 0.42) * (bordasV.length - 1);
+      // a borda nova entra por cima da anterior (que só some quando a nova já cobriu tudo)
+      const qi = Math.min(Math.floor(q), bordasV.length - 1), t = suave(limitar((q - qi - 0.55) / 0.45));
+      bordasV.forEach((b, i) => {
+        const v = i === qi ? 1 : i === qi + 1 ? t : 0;
+        b.style.opacity = (f * v).toFixed(3);
+        b.style.transform = i === qi + 1
+          ? `scale(${(1 + (1 - t) * 0.12).toFixed(4)}) rotate(${((1 - t) * -24).toFixed(2)}deg)`
+          : `scale(${(1 + (1 - f) * 0.4).toFixed(4)})`;
+      });
+      // na borda de chocolate, a pizza da vitrine vira a doce (chocolate com morango)
+      const iChoc = bordasV.findIndex((b) => b.dataset.borda === "chocolate");
+      if (doceV) doceV.style.opacity = (qi >= iChoc ? 1 : qi + 1 === iChoc ? t : 0).toFixed(3);
+      const n = nomes[t > 0.5 ? qi + 1 : qi];
+      if (n !== nomeAtual) { nomeB.textContent = n; nomeAtual = n; }
+      const a1 = suave(limitar((p - 0.03) / 0.1)) * (1 - suave(limitar((p - 0.24) / 0.07)));
+      const a2 = suave(limitar((p - 0.32) / 0.1));
+      mostrar(t1, a1, (1 - a1) * (p < 0.2 ? 6 : -6));
+      mostrar(t2, a2, (1 - a2) * 6);
+    });
+  }
+
+  /* 2 · Montagem */
+  const montar = document.querySelector(".montar");
+  if (montar) {
+    const mesa = montar.querySelector(".montar-mesa");
+    const pz = montar.querySelector(".pz");
+    const massaA = montar.querySelector(".pz-massa--a"), massaB = montar.querySelector(".pz-massa--b");
+    const bordaImg = montar.querySelector(".pz-borda");
+    const tag = montar.querySelector(".fatia-tag");
+    const botoes = [...montar.querySelectorAll(".sabor")];
+    const modos = [...montar.querySelectorAll(".modo")];
+    const metades = [...montar.querySelectorAll(".metade")];
+    const radios = [...montar.querySelectorAll(".borda-opcao input")];
+    const bordasBox = montar.querySelector(".bordas");
+    const info = {
+      tipo: montar.querySelector(".info-tipo"), nome: montar.querySelector(".info-nome"), desc: montar.querySelector(".info-desc"),
+      total: montar.querySelector(".montar-total"), qtd: montar.querySelector(".qtd-valor"), adicionar: montar.querySelector(".montar-adicionar"),
+      dica: montar.querySelector(".palco-dica"),
+    };
+    const V = "assets/cardapio/v12";
+    const massaSrc = (id) => `${V}/massa/${id}${celular ? "-m" : ""}.webp`;
+    const bordaSrc = (id) => `${V}/borda/${id}${celular ? "-m" : ""}.webp`;
     const dados = Object.fromEntries(botoes.map((b) => [b.dataset.id, {
-      id: b.dataset.id, tipo: b.dataset.tipo, fatias: b.dataset.fatias, tamanho: b.dataset.tamanho,
+      id: b.dataset.id, tipo: b.dataset.tipo, preco: parseFloat(b.dataset.preco) || 0,
       nome: b.querySelector(".sabor-nome").textContent, desc: b.querySelector(".sabor-desc").textContent,
+      mini: b.querySelector("img").getAttribute("src"),
     }]));
-    const pronto = {};
-    const carregar = (id) => pronto[id] || (pronto[id] = new Promise((ok) => {
-      const i = new Image(); i.onload = i.onerror = () => (i.decode ? i.decode().catch(() => {}).then(ok) : ok()); i.src = caminho(id);
+    const bordas = Object.fromEntries(radios.map((r) => [r.value, {
+      id: r.value, preco: parseFloat(r.dataset.preco) || 0, nome: r.closest(".borda-opcao").querySelector(".borda-nome").textContent,
+    }]));
+    const cache = {};
+    const carregar = (src) => cache[src] || (cache[src] = new Promise((ok) => {
+      const i = new Image(); i.decoding = "async";
+      i.onload = i.onerror = () => (i.decode ? i.decode().catch(() => {}).then(ok) : ok());
+      i.src = src;
     }));
 
-    // dica com sabor, fatias e tamanho em cada pizza do trilho
-    botoes.forEach((b) => {
-      const d = dados[b.dataset.id];
-      b.querySelector("img").classList.add("sabor-pizza");
-      const dica = document.createElement("span");
-      dica.className = "sabor-dica";
-      dica.innerHTML = `<strong></strong>${d.fatias} fatias · ${d.tamanho}`;
-      dica.querySelector("strong").textContent = d.nome;
-      b.append(dica);
-    });
-
-    /* 8 fatias, cortadas na perspectiva da foto (elipse da pizza dentro do recorte) */
-    const CX = 50, CY = 48.5, RX = 46.3 * 1.09, RY = 42.2 * 1.09, N = 8;
-    const fatias = [];
+    /* 8 fatias (vista de cima): cada uma recorta a massa e, por cima, a borda */
+    const N = 8, fatias = [];
+    const fM = montar.querySelector(".pz-fatias--massa"), fB = montar.querySelector(".pz-fatias--borda");
     for (let k = 0; k < N; k++) {
       const a0 = -90 + k * (360 / N), a1 = a0 + 360 / N, meio = (a0 + a1) / 2;
-      const pts = [`${CX}% ${CY}%`];
-      for (let a = a0; a <= a1 + 0.01; a += 3) {
+      const pts = ["50% 50%"];
+      for (let a = a0; a <= a1 + 0.01; a += 5.625) {
         const r = (a * Math.PI) / 180;
-        pts.push(`${(CX + RX * Math.cos(r)).toFixed(2)}% ${(CY + RY * Math.sin(r)).toFixed(2)}%`);
+        pts.push(`${(50 + 75 * Math.cos(r)).toFixed(2)}% ${(50 + 75 * Math.sin(r)).toFixed(2)}%`);
       }
-      const el = document.createElement("div");
-      el.className = "fatia";
-      const m = (meio * Math.PI) / 180;
-      el.style.setProperty("--dx", Math.cos(m).toFixed(3));
-      el.style.setProperty("--dy", (Math.sin(m) * 0.9).toFixed(3));
-      const img = document.createElement("img");
-      img.alt = ""; img.style.clipPath = `polygon(${pts.join(",")})`;
-      el.append(img);
-      pizza.append(el);
+      const clip = `polygon(${pts.join(",")})`, m = (meio * Math.PI) / 180;
+      const par = [fM, fB].map((onde, j) => {
+        const el = document.createElement("div");
+        el.className = "fatia"; el.style.clipPath = clip;
+        el.style.setProperty("--dx", Math.cos(m).toFixed(3)); el.style.setProperty("--dy", Math.sin(m).toFixed(3));
+        const img = document.createElement("img"); img.alt = ""; img.className = j ? "fatia-borda" : "fatia-massa";
+        el.append(img); onde.append(el);
+        return el;
+      });
       // fatias 0..3 ficam à direita (metade b), 4..7 à esquerda (metade a)
-      fatias.push({ el, img, lado: k < N / 2 ? "b" : "a", meio });
+      fatias.push({ el: par[0], eb: par[1], img: par[0].firstChild, imgB: par[1].firstChild, lado: k < N / 2 ? "b" : "a", meio });
     }
 
-    let modo = "salgada";
-    let atual = { a: "01-margherita-burrata", b: "01-margherita-burrata" };
-    let escolhendo = "b";
-    let ocupado = Promise.resolve();
+    let modo = "salgada", atual = { a: "01-margherita-burrata", b: "01-margherita-burrata" }, escolhendo = "b";
+    let borda = "", qtd = 1, ocupado = Promise.resolve();
 
     const pintar = (lado, id) => {
-      fatias.forEach((f) => { if (f.lado === lado) f.img.src = caminho(id); });
-      (lado === "a" ? baseA : baseB).src = caminho(id);
+      fatias.forEach((f) => { if (f.lado === lado) f.img.src = massaSrc(id); });
+      (lado === "a" ? massaA : massaB).src = massaSrc(id);
+    };
+    const precoAtual = () => {
+      const a = dados[atual.a], b = dados[atual.b];
+      const base = modo === "dois" ? Math.max(a.preco, b.preco) : a.preco;
+      return base + (borda ? bordas[borda].preco : 0);
+    };
+    const nomeAtual = () => {
+      const a = dados[atual.a], b = dados[atual.b];
+      return modo === "dois" && a.id !== b.id ? `Meio a meio: ${a.nome} e ${b.nome}` : a.nome;
     };
     const mostrarInfo = () => {
-      const a = dados[atual.a], b = dados[atual.b], dois = modo === "dois";
-      info.tipo.textContent = dois ? "Dois sabores" : a.tipo === "doce" ? "Doce" : "Salgada";
-      info.nome.textContent = dois ? "Meia a meia, do seu jeito" : a.nome;
+      const a = dados[atual.a], dois = modo === "dois";
+      info.tipo.textContent = dois ? "Meio a meio · vale o preço do sabor mais caro" : a.tipo === "doce" ? "Doce" : "Salgada";
+      info.nome.textContent = dois ? "Meio a meio, do seu jeito" : a.nome;
       info.desc.textContent = a.desc;
-      info.fatias.textContent = a.fatias; info.tamanho.textContent = a.tamanho; info.medida.textContent = a.tamanho;
+      info.total.textContent = reais(precoAtual() * qtd);
+      info.qtd.textContent = qtd;
       metades.forEach((m) => {
         m.querySelector("strong").textContent = dados[atual[m.dataset.lado]].nome;
         m.classList.toggle("escolhendo", m.dataset.lado === escolhendo);
       });
-      fatias.forEach((f) => f.el.classList.toggle("alvo", dois && f.lado === escolhendo));
-      const dicaEl = palco.querySelector(".palco-dica"), naoPaira = !matchMedia("(hover: hover)").matches;
-      if (dicaEl) dicaEl.textContent = dois
-        ? (naoPaira ? "Toque no lado da pizza e escolha o sabor da metade" : "Clique no lado da pizza e escolha o sabor da metade")
-        : (naoPaira ? "Toque na pizza para ver as fatias" : "Passe o mouse sobre a pizza para ver as fatias");
+      fatias.forEach((f) => { f.el.classList.toggle("alvo", dois && f.lado === escolhendo); f.eb.classList.toggle("alvo", dois && f.lado === escolhendo); });
+      const toque = !matchMedia("(hover: hover)").matches;
+      if (info.dica) info.dica.textContent = dois
+        ? (toque ? "Toque no lado da pizza e escolha o sabor daquela metade" : "Clique no lado da pizza e escolha o sabor daquela metade")
+        : borda ? (toque ? "Toque na pizza para ver as fatias" : "Passe o mouse sobre a pizza para ver as fatias")
+          : "Escolha a borda e veja a pizza se completar";
       botoes.forEach((bt) => bt.setAttribute("aria-pressed", String(dois ? bt.dataset.id === atual.a || bt.dataset.id === atual.b : bt.dataset.id === atual.a)));
-      if (S.whatsapp && info.acao) {
-        const num = String(S.whatsapp.numero || "").replace(/\D/g, "");
-        const sabor = dois && a.id !== b.id ? `meia ${a.nome} e meia ${b.nome}` : a.nome;
-        info.acao.href = `https://wa.me/${num}?text=${encodeURIComponent(`Olá! Quero reservar uma mesa na La Pizza Artesanal e provar a pizza ${sabor}.`)}`;
-      }
     };
 
-    /* a pizza vem para a frente: sai da boca do forno (ao fundo, menor) e pousa na pá */
-    // com "reduzir movimento" ligado no sistema, a troca vira só um esmaecer suave
-    const animar = (el, quadros, opc) => {
-      if (!el.animate) return Promise.resolve();
-      if (calmo) quadros = quadros.map(({ transform, ...q }) => q);
-      return el.animate(quadros, opc).finished.catch(() => {});
-    };
+    /* troca do sabor: as fatias da metade (ou da pizza inteira) saem e pousam devagar, uma a uma */
     const trocar = (lados, id) => {
       ocupado = ocupado.then(async () => {
-        await carregar(id);
-        const alvo = fatias.filter((f) => lados.includes(f.lado));
-        pizza.classList.add("montando");
-        await Promise.all(alvo.map((f, i) => animar(f.el, [{ opacity: 1 }, { opacity: 0, transform: "translateY(-4%) scale(0.96)" }],
-          { duration: 560, delay: i * 40, easing: "cubic-bezier(.4,0,.6,1)", fill: "forwards" })));
+        await carregar(massaSrc(id));
+        const alvo = fatias.filter((f) => lados.includes(f.lado)).map((f) => f.el);
+        pz.classList.add("montando");
+        await Promise.all(alvo.map((el, i) => animar(el, [{ opacity: 1 }, { opacity: 0, transform: "scale(0.94) rotate(6deg)" }],
+          { duration: 520, delay: i * 40, easing: "cubic-bezier(.4,0,.6,1)", fill: "forwards" })));
         lados.forEach((l) => pintar(l, id));
         const doLado = lados.length === 1;
-        await Promise.all(alvo.map((f, i) => {
-          // cada fatia pousa devagar na pá, uma depois da outra
+        await Promise.all(alvo.map((el, i) => {
+          const f = fatias.find((x) => x.el === el), r = (f.meio * Math.PI) / 180;
           const de = doLado
-            ? `translate(${f.lado === "a" ? -22 : 22}%, -8%) scale(0.92)`
-            : `translate(${(Math.cos((f.meio * Math.PI) / 180) * 7).toFixed(2)}%, ${(Math.sin((f.meio * Math.PI) / 180) * 5 - 9).toFixed(2)}%) scale(0.9)`;
-          return animar(f.el, [
+            ? `translate(${f.lado === "a" ? -16 : 16}%, -6%) scale(0.92) rotate(${f.lado === "a" ? -10 : 10}deg)`
+            : `translate(${(Math.cos(r) * 8).toFixed(2)}%, ${(Math.sin(r) * 8 - 6).toFixed(2)}%) scale(0.9) rotate(-8deg)`;
+          return animar(el, [
             { opacity: 0, transform: de },
             { opacity: 1, offset: 0.55 },
-            { opacity: 1, transform: "translate(0, 0) scale(1)" },
-          ], { duration: doLado ? 1500 : 1700, delay: i * (doLado ? 190 : 150), easing: "cubic-bezier(.22,.61,.36,1)", fill: "backwards" })
-            .then(() => f.el.getAnimations && f.el.getAnimations().forEach((x) => x.cancel()));
+            { opacity: 1, transform: "none" },
+          ], { duration: doLado ? 1400 : 1600, delay: i * (doLado ? 170 : 130), easing: "cubic-bezier(.22,.61,.36,1)", fill: "backwards" })
+            .then(() => el.getAnimations && el.getAnimations().forEach((x) => x.cancel()));
         }));
-        pizza.classList.remove("montando");
-        animar(pizza, [{ transform: "translateY(0)" }, { transform: "translateY(0.6%)" }, { transform: "translateY(0)" }], { duration: 700, easing: "cubic-bezier(.4,0,.2,1)" });
+        pz.classList.remove("montando");
         vapor.rajada();
       });
       return ocupado;
     };
+
+    /* a borda escolhida "fecha" a pizza: o anel desce em volta da massa e encaixa */
+    const porBorda = async (id) => {
+      const tinha = !!borda;
+      borda = id;
+      radios.forEach((r) => r.closest(".borda-opcao").classList.toggle("marcada", r.value === id));
+      mostrarInfo();
+      const src = bordaSrc(id);
+      await carregar(src);
+      if (borda !== id) return;
+      bordaImg.src = src;
+      fatias.forEach((f) => (f.imgB.src = src));
+      pz.classList.add("com-borda");
+      animar(bordaImg, tinha
+        ? [{ opacity: 0.2, transform: "rotate(-30deg) scale(1.04)" }, { opacity: 1, transform: "none" }]
+        : [{ opacity: 0, transform: "scale(1.5)" }, { opacity: 1, offset: 0.5 }, { opacity: 1, transform: "scale(0.98)", offset: 0.82 }, { opacity: 1, transform: "none" }],
+        { duration: tinha ? 900 : 1300, easing: "cubic-bezier(.22,.61,.36,1)" });
+      if (!tinha) animar(pz, [{ transform: "none" }, { transform: "scale(1.025)", offset: 0.85 }, { transform: "none" }], { duration: 1300, easing: "ease-out" });
+      vapor.rajada();
+    };
+    radios.forEach((r) => r.addEventListener("change", () => r.checked && porBorda(r.value)));
 
     const escolher = (id) => {
       if (modo === "dois") {
@@ -401,220 +503,396 @@
         if (atual[lado] === id) return;
         atual[lado] = id;
         escolhendo = lado === "a" ? "b" : "a";
-        mostrarInfo();
-        trocar([lado], id);
+        mostrarInfo(); trocar([lado], id);
       } else {
         if (atual.a === id && atual.b === id) return;
         atual = { a: id, b: id };
-        mostrarInfo();
-        trocar(["a", "b"], id);
+        mostrarInfo(); trocar(["a", "b"], id);
       }
     };
 
+    /* carrossel: setas dos dois lados, dedo (rolagem nativa) e arraste com o mouse no computador */
+    const fazerCarrossel = (caixa) => {
+      const t = caixa.querySelector(".carrossel-trilho");
+      const [antes, depois] = caixa.querySelectorAll(":scope > .carrossel-seta");
+      const setas = () => {
+        caixa.classList.toggle("rola", t.scrollWidth > t.clientWidth + 4);
+        antes.disabled = t.scrollLeft < 8;
+        depois.disabled = t.scrollLeft + t.clientWidth > t.scrollWidth - 8;
+      };
+      const passo = () => Math.max(t.clientWidth * 0.66, 110);
+      antes.addEventListener("click", () => t.scrollBy({ left: -passo(), behavior: "smooth" }));
+      depois.addEventListener("click", () => t.scrollBy({ left: passo(), behavior: "smooth" }));
+      t.addEventListener("scroll", setas, { passive: true });
+      addEventListener("resize", setas);
+      let x0 = 0, s0 = 0, segurando = false, arrastou = false;
+      t.addEventListener("pointerdown", (e) => {
+        if (e.pointerType !== "mouse" || e.button !== 0) return;
+        segurando = true; arrastou = false; x0 = e.clientX; s0 = t.scrollLeft;
+      });
+      addEventListener("pointermove", (e) => {
+        if (!segurando) return;
+        const dx = e.clientX - x0;
+        if (!arrastou && Math.abs(dx) > 6) { arrastou = true; t.classList.add("arrastando"); }
+        if (arrastou) { t.scrollLeft = s0 - dx; e.preventDefault(); }
+      });
+      addEventListener("pointerup", () => {
+        if (!segurando) return;
+        segurando = false; t.classList.remove("arrastando");
+        setTimeout(() => (arrastou = false), 0);
+      });
+      t.addEventListener("click", (e) => { if (arrastou) { e.preventDefault(); e.stopPropagation(); } }, true);
+      // leva a opção escolhida para o meio do carrossel, sem mexer na rolagem da página
+      const centralizar = (el) => {
+        const a = t.getBoundingClientRect(), b = el.getBoundingClientRect();
+        t.scrollBy({ left: b.left + b.width / 2 - (a.left + a.width / 2), behavior: calmo ? "auto" : "smooth" });
+      };
+      setas();
+      return { trilho: t, setas, centralizar };
+    };
+    const carrossel = montar.querySelector(".palco-carrossel");
+    const { trilho, setas: atualizarSetas, centralizar: centralizarSabor } = fazerCarrossel(carrossel);
+    const carBordas = fazerCarrossel(montar.querySelector(".bordas-carrossel"));
+    radios.forEach((r) => r.addEventListener("change", () => r.checked && carBordas.centralizar(r.closest(".borda-opcao"))));
+    botoes.forEach((b) => b.addEventListener("click", () => centralizarSabor(b.parentElement)));
     const filtrar = () => {
       botoes.forEach((b) => { b.parentElement.hidden = modo !== "dois" && b.dataset.tipo !== modo; });
-      if (trilho) { trilho.scrollLeft = 0; atualizarSetas(); }
+      trilho.scrollLeft = 0; atualizarSetas();
     };
+
     modos.forEach((t) => t.addEventListener("click", () => {
       if (t.dataset.modo === modo) return;
       modo = t.dataset.modo;
       modos.forEach((x) => x.setAttribute("aria-selected", String(x === t)));
-      palco.classList.toggle("modo-dois", modo === "dois");
+      montar.classList.toggle("modo-dois", modo === "dois");
       filtrar();
       if (modo === "dois") {
-        // começa meia a meia: o sabor atual à esquerda e outro à direita, montando na frente do cliente
-        const outro = botoes.find((b) => b.dataset.id !== atual.a && b.dataset.tipo === "salgada").dataset.id;
+        // começa meio a meio: o sabor atual à esquerda e outro do mesmo tipo à direita
+        const tipo = dados[atual.a].tipo;
+        const outro = botoes.find((b) => b.dataset.id !== atual.a && b.dataset.tipo === tipo).dataset.id;
         atual.b = outro; escolhendo = "b";
         mostrarInfo(); trocar(["b"], outro);
-        escolhendo = "b";
       } else {
-        const primeiro = (dados[atual.a].tipo === modo ? atual.a : botoes.find((b) => b.dataset.tipo === modo).dataset.id);
-        atual.b = "";
-        escolher(primeiro);
+        // volta a ser uma pizza inteira: só as metades que tinham outro sabor são remontadas
+        const primeiro = dados[atual.a].tipo === modo ? atual.a : botoes.find((b) => b.dataset.tipo === modo).dataset.id;
+        const remontar = ["a", "b"].filter((l) => atual[l] !== primeiro);
+        atual = { a: primeiro, b: primeiro };
+        mostrarInfo();
+        if (remontar.length) trocar(remontar, primeiro);
       }
     }));
     metades.forEach((m) => m.addEventListener("click", () => { escolhendo = m.dataset.lado; mostrarInfo(); }));
-    botoes.forEach((b) => b.addEventListener("click", () => escolher(b.dataset.id)));
+    botoes.forEach((b) => {
+      b.addEventListener("click", () => escolher(b.dataset.id));
+      b.addEventListener("pointerenter", () => carregar(massaSrc(b.dataset.id)), { passive: true });
+    });
 
-    // carrossel: setas para ir aos próximos sabores (aparecem quando os sabores não cabem na tela)
-    const trilho = palco.querySelector(".palco-trilho");
-    const carrossel = palco.querySelector(".palco-carrossel");
-    const [setaAntes, setaDepois] = palco.querySelectorAll(".carrossel-seta");
-    const atualizarSetas = () => {
-      const rola = trilho.scrollWidth > trilho.clientWidth + 4;
-      carrossel.classList.toggle("rola", rola);
-      setaAntes.disabled = trilho.scrollLeft < 8;
-      setaDepois.disabled = trilho.scrollLeft + trilho.clientWidth > trilho.scrollWidth - 8;
-      trilho.classList.toggle("poucos", botoes.filter((b) => !b.parentElement.hidden).length < 3);
-    };
-    const passo = () => Math.max(trilho.clientWidth * 0.66, 120);
-    setaAntes.addEventListener("click", () => trilho.scrollBy({ left: -passo(), behavior: "smooth" }));
-    setaDepois.addEventListener("click", () => trilho.scrollBy({ left: passo(), behavior: "smooth" }));
-    trilho.addEventListener("scroll", atualizarSetas, { passive: true });
-    addEventListener("resize", atualizarSetas);
-    // trilho: as pizzas crescem e giram conforme o mouse passa (como uma lupa)
-    if (!calmo && matchMedia("(hover: hover)").matches) {
-      const imgs = botoes.map((b) => b.querySelector(".sabor-pizza"));
-      trilho.addEventListener("pointermove", (e) => imgs.forEach((im) => {
-        const r = im.getBoundingClientRect();
-        const dx = e.clientX - (r.left + r.width / 2);
-        const t = Math.max(0, 1 - Math.abs(dx) / 260);
-        const s = t * t;
-        im.style.transform = `translateY(${(-16 * s).toFixed(1)}px) scale(${(1 + 0.32 * s).toFixed(3)}) rotate(${(dx / 260 * -14 * t).toFixed(2)}deg)`;
-      }));
-      trilho.addEventListener("pointerleave", () => imgs.forEach((im) => (im.style.transform = "")));
-    }
+    const qMenos = montar.querySelector(".qtd-menos"), qMais = montar.querySelector(".qtd-mais");
+    qMenos.addEventListener("click", () => { qtd = Math.max(1, qtd - 1); mostrarInfo(); });
+    qMais.addEventListener("click", () => { qtd = Math.min(20, qtd + 1); mostrarInfo(); });
 
-    // pizza na pá: inclina com o mouse, abre em fatias e levanta a fatia apontada
+    // pizza na pá: abre em fatias com o mouse e levanta a fatia apontada
+    const R = 0.36; // raio da massa em relação ao conjunto; com borda, 0,49
+    const raio = () => (borda ? 0.49 : R);
     let erguida = -1;
     const soltar = () => {
-      pizza.classList.remove("cortada"); tag.classList.remove("visivel");
-      fatias.forEach((f) => f.el.classList.remove("erguida")); erguida = -1;
+      pz.classList.remove("cortada"); tag.classList.remove("visivel");
+      fatias.forEach((f) => { f.el.classList.remove("erguida"); f.eb.classList.remove("erguida"); }); erguida = -1;
+    };
+    const ponto = (e) => {
+      const r = pz.getBoundingClientRect();
+      const nx = (e.clientX - (r.left + r.width / 2)) / (r.width * raio()), ny = (e.clientY - (r.top + r.height / 2)) / (r.height * raio());
+      return { nx, ny, dentro: nx * nx + ny * ny < 1.05 };
     };
     mesa.addEventListener("pointermove", (e) => {
       if (e.pointerType === "touch") return;
-      const r = pizza.getBoundingClientRect();
-      const cx = r.left + r.width * CX / 100, cy = r.top + r.height * CY / 100;
-      const nx = (e.clientX - cx) / (r.width * RX / 100), ny = (e.clientY - cy) / (r.height * RY / 100);
-      const dentro = nx * nx + ny * ny < 1.05;
-      pizza.classList.toggle("cortada", dentro);
-      if (!dentro) { tag.classList.remove("visivel"); fatias.forEach((f) => f.el.classList.remove("erguida")); erguida = -1; return; }
+      const { nx, ny, dentro } = ponto(e);
+      pz.classList.toggle("cortada", dentro);
+      if (!dentro) { soltar(); return; }
       let ang = (Math.atan2(ny, nx) * 180) / Math.PI + 90;
       if (ang < 0) ang += 360;
       const k = Math.floor(ang / (360 / N)) % N;
-      if (modo === "dois") {
-        const lado = fatias[k].lado;
-        fatias.forEach((f) => f.el.classList.toggle("erguida", f.lado === lado));
-        if (k !== erguida) {
-          erguida = k;
-          const d = dados[lado === "a" ? atual.a : atual.b];
-          tag.textContent = `${d.nome} · clique para trocar a metade ${lado === "a" ? "esquerda" : "direita"}`;
-        }
-      } else if (k !== erguida) {
+      if (k !== erguida) {
         erguida = k;
-        fatias.forEach((f, i) => f.el.classList.toggle("erguida", i === k));
-        const d = dados[fatias[k].lado === "a" ? atual.a : atual.b];
+        const lado = fatias[k].lado;
+        fatias.forEach((f, i) => {
+          const sobe = modo === "dois" ? f.lado === lado : i === k;
+          f.el.classList.toggle("erguida", sobe); f.eb.classList.toggle("erguida", sobe);
+        });
+        const d = dados[lado === "a" ? atual.a : atual.b];
         tag.textContent = modo === "dois"
-          ? `${d.nome} · clique para trocar a metade ${fatias[k].lado === "a" ? "esquerda" : "direita"}`
+          ? `${d.nome} · clique para trocar a metade ${lado === "a" ? "esquerda" : "direita"}`
           : `${d.nome} · fatia ${k + 1} de ${N}`;
       }
       const m = mesa.getBoundingClientRect();
-      const x = e.clientX - m.left, aEsquerda = x > m.width * 0.45;
+      const x = e.clientX - m.left, aEsquerda = x > m.width * 0.5;
       tag.style.transform = `translate(${Math.round(aEsquerda ? x - tag.offsetWidth - 18 : x + 18)}px, ${Math.round(e.clientY - m.top - 46)}px)`;
       tag.classList.add("visivel");
     });
     mesa.addEventListener("pointerleave", soltar);
-    // dois sabores: clicar (ou tocar) no lado esquerdo ou direito da pizza escolhe qual metade recebe o sabor
-    const ladoDoPonto = (e) => {
-      const r = pizza.getBoundingClientRect();
-      const cx = r.left + r.width * CX / 100, cy = r.top + r.height * CY / 100;
-      const nx = (e.clientX - cx) / (r.width * RX / 100), ny = (e.clientY - cy) / (r.height * RY / 100);
-      if (nx * nx + ny * ny > 1.1) return "";
-      return nx < 0 ? "a" : "b";
-    };
     mesa.addEventListener("click", (e) => {
-      if (modo !== "dois") return;
-      const lado = ladoDoPonto(e);
-      if (!lado) return;
-      escolhendo = lado;
-      mostrarInfo();
-      tag.textContent = `Agora escolha o sabor da metade ${lado === "a" ? "esquerda" : "direita"}`;
-      const m = mesa.getBoundingClientRect();
-      tag.style.transform = `translate(${Math.round(Math.max(0, Math.min(e.clientX - m.left - 40, m.width - Math.min(250, m.width * 0.64))))}px, ${Math.round(Math.max(0, e.clientY - m.top - 70))}px)`;
-      tag.classList.add("visivel");
-      clearTimeout(mesa._tag); mesa._tag = setTimeout(() => tag.classList.remove("visivel"), 2200);
-      if (celular && trilho) trilho.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    });
-    // no celular: um toque na pizza mostra o corte por um instante
-    mesa.addEventListener("click", (e) => {
-      if (matchMedia("(hover: hover)").matches || modo === "dois") return;
-      pizza.classList.add("cortada");
-      clearTimeout(mesa._t); mesa._t = setTimeout(() => pizza.classList.remove("cortada"), 1600);
+      const { nx, dentro } = ponto(e);
+      if (!dentro) return;
+      if (modo === "dois") {
+        // meio a meio: o lado tocado da pizza é a metade que recebe o próximo sabor
+        escolhendo = nx < 0 ? "a" : "b";
+        mostrarInfo();
+        tag.textContent = `Agora escolha o sabor da metade ${escolhendo === "a" ? "esquerda" : "direita"}`;
+        const m = mesa.getBoundingClientRect();
+        tag.style.transform = `translate(${Math.round(Math.max(0, Math.min(e.clientX - m.left - 40, m.width - Math.min(260, m.width * 0.7))))}px, ${Math.round(Math.max(0, e.clientY - m.top - 70))}px)`;
+        tag.classList.add("visivel");
+        clearTimeout(mesa._tag); mesa._tag = setTimeout(() => tag.classList.remove("visivel"), 2200);
+        if (celular) carrossel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      } else if (!matchMedia("(hover: hover)").matches) {
+        pz.classList.add("cortada");
+        clearTimeout(mesa._t); mesa._t = setTimeout(() => pz.classList.remove("cortada"), 1600);
+      }
     });
 
-    /* ── Vapor: nuvens brancas suaves que sobem da pizza ── */
+    /* vapor: nuvens brancas suaves que sobem da borda quente */
     const vapor = (() => {
-      const cv = palco.querySelector(".palco-fumaca");
+      const cv = montar.querySelector(".palco-fumaca");
       const ctx = cv.getContext("2d");
       const sprites = [1, 2, 3].map((n) => { const i = new Image(); i.src = `assets/cardapio/fumaca-${n}.webp`; return i; });
-      let parts = [], ligado = false, raf = 0, ultimo = 0, quente = 0, dpr = 1, W = 0, H = 0;
-      const medir = () => {
-        dpr = Math.min(devicePixelRatio || 1, 2);
-        W = cv.clientWidth; H = cv.clientHeight;
-        cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-      };
+      let parts = [], ligado = false, raf = 0, ultimoT = 0, quente = 0, dpr = 1, W = 0, H = 0;
+      const medir = () => { dpr = Math.min(devicePixelRatio || 1, 2); W = cv.clientWidth; H = cv.clientHeight; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); };
       const nascer = (forte) => {
-        const r = pizza.getBoundingClientRect(), m = cv.getBoundingClientRect();
-        const cx = r.left - m.left + r.width * CX / 100, cy = r.top - m.top + r.height * CY / 100;
-        // nasce só na borda (a massa quente), mais na metade de trás, para não cobrir o recheio
-        const rx = r.width * RX / 100 * 0.86, ry = r.height * RY / 100 * 0.86;
-        const a = -Math.PI * (0.02 + Math.random() * 0.96) + (Math.random() < 0.25 ? Math.PI : 0), d = 0.9 + Math.random() * 0.1;
-        const pz = r.width;
+        const r = pz.getBoundingClientRect(), m = cv.getBoundingClientRect();
+        const cx = r.left - m.left + r.width / 2, cy = r.top - m.top + r.height / 2, rr = r.width * raio() * 0.92;
+        const a = -Math.PI * (0.05 + Math.random() * 0.9) + (Math.random() < 0.3 ? Math.PI : 0);
         parts.push({
-          x: cx + Math.cos(a) * rx * d, y: cy + Math.sin(a) * ry * d - pz * 0.02,
-          vy: -(0.14 + Math.random() * 0.2) * pz / 520, vx: (Math.random() - 0.5) * 0.12,
-          t: 0, vida: 2600 + Math.random() * 2400, tam: pz * (0.07 + Math.random() * 0.06), cresce: 1.4 + Math.random() * 1.1,
-          giro: Math.random() * 6.28, vgiro: (Math.random() - 0.5) * 0.0009, alfa: (forte ? 0.2 : 0.13) * (0.6 + Math.random() * 0.4),
+          x: cx + Math.cos(a) * rr, y: cy + Math.sin(a) * rr,
+          vy: -(0.14 + Math.random() * 0.2) * r.width / 520, vx: (Math.random() - 0.5) * 0.12,
+          t: 0, vida: 2600 + Math.random() * 2400, tam: r.width * (0.07 + Math.random() * 0.06), cresce: 1.4 + Math.random() * 1.1,
+          giro: Math.random() * 6.28, vgiro: (Math.random() - 0.5) * 0.0009, alfa: (forte ? 0.18 : 0.11) * (0.6 + Math.random() * 0.4),
           s: sprites[(Math.random() * 3) | 0], fase: Math.random() * 6.28,
         });
       };
-      const passo = (agora) => {
-        const dt = Math.min(50, agora - (ultimo || agora)); ultimo = agora;
-        const ritmo = (agora < quente ? 0.07 : 0.022) * (calmo ? 0.5 : 1);
+      const passoV = (agora) => {
+        const dt = Math.min(50, agora - (ultimoT || agora)); ultimoT = agora;
+        const ritmo = (agora < quente ? 0.07 : 0.02) * (calmo ? 0.5 : 1);
         if (Math.random() < ritmo * dt / 16) nascer(agora < quente);
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ctx.clearRect(0, 0, W, H);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
         ctx.globalCompositeOperation = "screen";
         parts = parts.filter((p) => p.t < p.vida);
         for (const p of parts) {
           p.t += dt;
           const u = p.t / p.vida;
-          p.y += p.vy * dt / 16; p.x += (p.vx + Math.sin(p.fase + p.t / 700) * 0.18) * dt / 16;
-          p.giro += p.vgiro * dt;
-          const tam = p.tam * (1 + u * p.cresce);
-          const a = p.alfa * Math.sin(Math.PI * Math.min(1, u * 1.15)) * (1 - u * 0.4);
+          p.y += p.vy * dt / 16; p.x += (p.vx + Math.sin(p.fase + p.t / 700) * 0.18) * dt / 16; p.giro += p.vgiro * dt;
+          const tam = p.tam * (1 + u * p.cresce), a = p.alfa * Math.sin(Math.PI * Math.min(1, u * 1.15)) * (1 - u * 0.4);
           if (!p.s.complete || a <= 0) continue;
-          ctx.globalAlpha = a;
-          ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.giro);
-          ctx.drawImage(p.s, -tam / 2, -tam * 0.65, tam, tam * 1.3);
-          ctx.restore();
+          ctx.globalAlpha = a; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.giro);
+          ctx.drawImage(p.s, -tam / 2, -tam * 0.65, tam, tam * 1.3); ctx.restore();
         }
         ctx.globalAlpha = 1;
-        raf = ligado ? requestAnimationFrame(passo) : 0;
+        raf = ligado ? requestAnimationFrame(passoV) : 0;
       };
-      const ligar = (sim) => {
-        ligado = sim;
-        if (sim && !raf) { medir(); ultimo = 0; raf = requestAnimationFrame(passo); }
-      };
-      new IntersectionObserver(([e]) => ligar(e.isIntersecting), { rootMargin: "80px 0px" }).observe(mesa);
+      const ligar = (sim) => { ligado = sim; if (sim && !raf) { medir(); ultimoT = 0; raf = requestAnimationFrame(passoV); } };
+      reter(new IntersectionObserver(([e]) => ligar(e.isIntersecting), { rootMargin: "80px 0px" })).observe(mesa);
       addEventListener("resize", () => ligado && medir());
-      return {
-        rajada() {
-          if (!ligado) return;
-          quente = performance.now() + (calmo ? 1200 : 2600);
-          for (let i = 0; i < (calmo ? 2 : 4); i++) nascer(true);
-        },
-      };
+      return { rajada() { if (!ligado) return; quente = performance.now() + (calmo ? 1200 : 2600); for (let i = 0; i < (calmo ? 2 : 4); i++) nascer(true); } };
     })();
 
-    // carrega as fotos dos sabores quando o cardápio se aproxima
-    new IntersectionObserver(([e], obs) => {
-      if (!e.isIntersecting) return;
-      obs.disconnect();
-      Object.keys(dados).forEach(carregar);
-    }, { rootMargin: "600px 0px" }).observe(palco);
-
-    const acordar = () => {
-      const cena = palco.querySelector(".pa-cena");
-      if (cena && cena.dataset.srcset) { cena.srcset = cena.dataset.srcset; cena.src = cena.dataset.src; }
+    // as fotos só carregam quando a montagem se aproxima
+    quandoPerto(montar, () => {
+      const pa = montar.querySelector(".montar-pa");
+      if (pa && pa.dataset.src) pa.src = fonte(pa);
       pintar("a", atual.a); pintar("b", atual.b);
-    };
-    if ("IntersectionObserver" in window) {
-      new IntersectionObserver(([e], o) => { if (e.isIntersecting) { acordar(); o.disconnect(); } }, { rootMargin: "150% 0px" }).observe(palco);
-    } else acordar();
-    const dica = palco.querySelector(".palco-dica");
-    if (dica && !matchMedia("(hover: hover)").matches && modo !== "dois") dica.textContent = "Toque na pizza para ver as fatias";
+    });
     filtrar(); mostrarInfo();
+
+    /* 3 · Carrinho */
+    const CHAVE = "lapizza-pedido";
+    let itens = [];
+    try { itens = JSON.parse(localStorage.getItem(CHAVE) || "[]").filter((i) => i && i.sabores && i.sabores.every((s) => dados[s]) && (!i.borda || bordas[i.borda])); } catch (e) { itens = []; }
+    const guardar = () => { try { localStorage.setItem(CHAVE, JSON.stringify(itens)); } catch (e) { /* sem armazenamento: segue só na tela */ } };
+    const precoItem = (i) => Math.max(...i.sabores.map((s) => dados[s].preco)) + (i.borda ? bordas[i.borda].preco : 0);
+    const nomeItem = (i) => (i.sabores.length > 1 ? `Meio a meio: ${dados[i.sabores[0]].nome} e ${dados[i.sabores[1]].nome}` : dados[i.sabores[0]].nome);
+    const bordaItem = (i) => (i.borda === "tradicional" ? "Borda tradicional" : `Borda de ${bordas[i.borda].nome.toLowerCase()}`);
+    const totalPedido = () => itens.reduce((s, i) => s + precoItem(i) * i.qtd, 0);
+    const contar = () => itens.reduce((s, i) => s + i.qtd, 0);
+
+    const botaoCarrinho = document.querySelector(".carrinho");
+    const aviso = document.querySelector(".aviso");
+    const cupom = document.querySelector(".cupom");
+    const atualizarCarrinho = () => {
+      const n = contar();
+      botaoCarrinho.hidden = n === 0;
+      botaoCarrinho.querySelector(".carrinho-qtd").textContent = n;
+      botaoCarrinho.querySelector(".carrinho-total").textContent = n ? reais(totalPedido()) : "";
+      botaoCarrinho.setAttribute("aria-label", `Ver o pedido: ${n} ${n === 1 ? "pizza" : "pizzas"}, ${reais(totalPedido())}`);
+    };
+
+    // a pizza montada "voa" até o carrinho
+    const voar = () => {
+      if (calmo || !pz.animate) return Promise.resolve();
+      const de = pz.getBoundingClientRect(), para = botaoCarrinho.getBoundingClientRect();
+      const copia = pz.cloneNode(true);
+      copia.classList.add("voando"); copia.classList.remove("cortada", "montando");
+      Object.assign(copia.style, { left: `${de.left}px`, top: `${de.top}px`, width: `${de.width}px`, height: `${de.height}px` });
+      document.body.append(copia);
+      const dx = para.left + para.width / 2 - (de.left + de.width / 2), dy = para.top + para.height / 2 - (de.top + de.height / 2);
+      return copia.animate([
+        { transform: "none", opacity: 1 },
+        { transform: `translate(${dx * 0.45}px, ${dy * 0.25 - 80}px) scale(0.55) rotate(140deg)`, opacity: 1, offset: 0.5 },
+        { transform: `translate(${dx}px, ${dy}px) scale(0.06) rotate(320deg)`, opacity: 0.6 },
+      ], { duration: 950, easing: "cubic-bezier(.5,0,.3,1)" }).finished.catch(() => {}).then(() => copia.remove());
+    };
+    let avisoT = 0;
+    const fecharAviso = () => {
+      aviso.classList.remove("aberto");
+      clearTimeout(avisoT);
+      setTimeout(() => { if (!aviso.classList.contains("aberto")) aviso.hidden = true; }, 360);
+    };
+    const mostrarAviso = (item) => {
+      aviso.querySelector(".aviso-foto").src = dados[item.sabores[0]].mini;
+      aviso.querySelector(".aviso-item").textContent = `${item.qtd}× ${nomeItem(item)} · ${bordaItem(item)}`;
+      aviso.hidden = false;
+      requestAnimationFrame(() => requestAnimationFrame(() => aviso.classList.add("aberto")));
+      clearTimeout(avisoT); avisoT = setTimeout(fecharAviso, 7000);
+    };
+    aviso.querySelector(".aviso-continuar").addEventListener("click", () => {
+      fecharAviso();
+      if (celular) carrossel.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+    aviso.querySelector(".aviso-fechar").addEventListener("click", () => { fecharAviso(); abrirCupom(); });
+
+    info.adicionar.addEventListener("click", async () => {
+      if (!borda) {
+        // falta a borda: o quadro das bordas balança e recebe o foco
+        bordasBox.classList.remove("pede"); void bordasBox.offsetWidth; bordasBox.classList.add("pede");
+        tag.textContent = "Falta escolher a borda"; tag.style.transform = "translate(16px, 16px)"; tag.classList.add("visivel");
+        clearTimeout(mesa._tag); mesa._tag = setTimeout(() => tag.classList.remove("visivel"), 2000);
+        radios[0].focus({ preventScroll: true });
+        return;
+      }
+      const sabores = modo === "dois" && atual.a !== atual.b ? [atual.a, atual.b] : [atual.a];
+      const chave = `${sabores.join("+")}|${borda}`;
+      const igual = itens.find((i) => i.chave === chave);
+      if (igual) igual.qtd += qtd; else itens.push({ chave, sabores, borda, qtd });
+      const item = { sabores, borda, qtd };
+      guardar();
+      botaoCarrinho.hidden = false;
+      await voar();
+      atualizarCarrinho();
+      botaoCarrinho.classList.remove("pulou"); void botaoCarrinho.offsetWidth; botaoCarrinho.classList.add("pulou");
+      mostrarAviso(item);
+      qtd = 1; mostrarInfo();
+    });
+
+    /* 4 · Cupom do pedido */
+    const form = cupom.querySelector(".cupom-papel");
+    const lista = cupom.querySelector(".cupom-itens");
+    const selDia = form.elements.dia, selHora = form.elements.hora, selPessoas = form.elements.pessoas;
+    const lidos = document.createElement("p"); lidos.className = "cupom-dados-lidos";
+    cupom.querySelector(".cupom-soma").after(lidos);
+    const DIAS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+    const dd = (n) => String(n).padStart(2, "0");
+    const preencherDias = () => {
+      const agora = new Date(); selDia.innerHTML = "";
+      for (let d = 0, n = 0; n < 7 && d < 14; d++) {
+        const dia = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate() + d);
+        if (dia.getDay() === 1) continue; // segunda: fechado
+        if (d === 0 && agora.getHours() * 60 + agora.getMinutes() > 22 * 60) continue; // hoje já passou do último horário
+        const rot = `${d === 0 ? "Hoje, " : d === 1 ? "Amanhã, " : ""}${DIAS[dia.getDay()]} ${dd(dia.getDate())}/${dd(dia.getMonth() + 1)}`;
+        selDia.add(new Option(rot, `${dia.getFullYear()}-${dd(dia.getMonth() + 1)}-${dd(dia.getDate())}`));
+        n++;
+      }
+      preencherHoras();
+    };
+    const preencherHoras = () => {
+      const antes = selHora.value; selHora.innerHTML = "";
+      const agora = new Date(), hoje = selDia.value === `${agora.getFullYear()}-${dd(agora.getMonth() + 1)}-${dd(agora.getDate())}`;
+      const minimo = hoje ? agora.getHours() * 60 + agora.getMinutes() + 30 : 0;
+      for (let m = 17 * 60; m <= 22 * 60 + 30; m += 30) if (m >= minimo) selHora.add(new Option(`${dd(Math.floor(m / 60))}:${dd(m % 60)}`));
+      if ([...selHora.options].some((o) => o.value === antes)) selHora.value = antes;
+      else if (!hoje) selHora.value = "20:00";
+    };
+    selDia.addEventListener("change", preencherHoras);
+    for (let p = 1; p <= 12; p++) selPessoas.add(new Option(p === 1 ? "1 pessoa" : `${p} pessoas`, String(p)));
+    selPessoas.add(new Option("Mais de 12", "mais de 12"));
+    selPessoas.value = "2";
+
+    const desenharCupom = () => {
+      lista.innerHTML = "";
+      itens.forEach((i, k) => {
+        const li = document.createElement("li"); li.className = "cupom-item";
+        li.innerHTML = `<img alt="" width="52" height="52"><span class="cupom-item-nome"></span><span class="cupom-item-preco"></span><span class="cupom-item-borda"></span>
+          <span class="cupom-item-qtd"><button type="button" class="cupom-menos" aria-label="Uma a menos">−</button><span class="cupom-q"></span><button type="button" class="cupom-mais" aria-label="Uma a mais">+</button><button type="button" class="cupom-tirar">Tirar</button></span>`;
+        li.querySelector("img").src = dados[i.sabores[0]].mini;
+        li.querySelector(".cupom-item-nome").textContent = `${i.qtd}× ${nomeItem(i)}`;
+        li.querySelector(".cupom-item-borda").textContent = `${bordaItem(i)} · ${reais(precoItem(i))} cada`;
+        li.querySelector(".cupom-item-preco").textContent = reais(precoItem(i) * i.qtd);
+        li.querySelector(".cupom-q").textContent = `${i.qtd} ${i.qtd === 1 ? "pizza" : "pizzas"}`;
+        li.querySelector(".cupom-menos").addEventListener("click", () => { if (i.qtd > 1) { i.qtd--; mudou(); } });
+        li.querySelector(".cupom-mais").addEventListener("click", () => { i.qtd = Math.min(20, i.qtd + 1); mudou(); });
+        li.querySelector(".cupom-tirar").addEventListener("click", () => { itens.splice(k, 1); mudou(); });
+        lista.append(li);
+      });
+      cupom.classList.toggle("vazio", itens.length === 0);
+      cupom.querySelector(".cupom-total").textContent = reais(totalPedido());
+      form.querySelector(".cupom-confirmar").disabled = itens.length === 0;
+    };
+    const mudou = () => { guardar(); atualizarCarrinho(); desenharCupom(); };
+    let feito = false;
+    const abrirCupom = () => {
+      if (!feito) {
+        const agora = new Date();
+        cupom.querySelector(".cupom-num").textContent = `${dd(agora.getDate())}/${dd(agora.getMonth() + 1)}/${agora.getFullYear()}, ${dd(agora.getHours())}:${dd(agora.getMinutes())}`;
+        if (!selDia.options.length) preencherDias();
+      }
+      desenharCupom();
+      if (cupom.showModal) cupom.showModal(); else cupom.setAttribute("open", "");
+      cupom.scrollTop = 0;
+    };
+    const fecharCupom = () => { if (cupom.close) cupom.close(); else cupom.removeAttribute("open"); };
+    cupom.addEventListener("close", () => {
+      if (feito) { feito = false; itens = []; guardar(); atualizarCarrinho(); cupom.classList.remove("feito"); form.reset(); selPessoas.value = "2"; preencherDias(); }
+    });
+    cupom.addEventListener("click", (e) => { if (e.target === cupom) fecharCupom(); }); // clique fora do papel fecha
+    botaoCarrinho.addEventListener("click", abrirCupom);
+    form.querySelector(".cupom-x").addEventListener("click", fecharCupom);
+    form.querySelector(".cupom-voltar").addEventListener("click", () => {
+      fecharCupom();
+      montar.scrollIntoView({ behavior: calmo ? "auto" : "smooth", block: "start" });
+    });
+    form.querySelector(".cupom-novo").addEventListener("click", fecharCupom);
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const nome = form.elements.nome.value.trim();
+      const erro = form.querySelector(".cupom-erro");
+      form.elements.nome.closest(".cupom-campo").classList.toggle("erro", nome.length < 2);
+      if (!itens.length) { erro.textContent = "Escolha pelo menos uma pizza."; return; }
+      if (nome.length < 2) { erro.textContent = "Escreva o seu nome para a mesa."; form.elements.nome.focus(); return; }
+      if (!selHora.value) { erro.textContent = "Escolha outro dia: hoje não há mais horário."; return; }
+      erro.textContent = "";
+      const agora = new Date();
+      const numero = `${dd(agora.getDate())}${dd(agora.getMonth() + 1)}-${String(Math.floor(100 + Math.random() * 900))}`;
+      const diaTxt = selDia.options[selDia.selectedIndex].text;
+      const pessoas = selPessoas.options[selPessoas.selectedIndex].text;
+      const obs = form.elements.obs.value.trim();
+      const linhas = [
+        "Olá! Quero fazer um pedido para comer na pizzaria.", "",
+        `*Pedido ${numero}*`,
+        ...itens.map((i) => `${i.qtd}x ${nomeItem(i)} · ${bordaItem(i).toLowerCase()} · ${reais(precoItem(i) * i.qtd)}`),
+        "", `*Total: ${reais(totalPedido())}*`, "",
+        `Nome: ${nome}`, `Dia: ${diaTxt}, às ${selHora.value}`, `Mesa para: ${pessoas}`,
+        ...(obs ? [`Observação: ${obs}`] : []),
+      ];
+      const num = String((S.whatsapp && S.whatsapp.numero) || "").replace(/\D/g, "");
+      const url = `https://wa.me/${num}?text=${encodeURIComponent(linhas.join("\n"))}`;
+      window.open(url, "_blank", "noopener");
+      // pedido enviado: o aparelho esquece o carrinho (a tela ainda mostra o cupom até fechar)
+      try { localStorage.removeItem(CHAVE); } catch (err) { /* sem armazenamento */ }
+      feito = true;
+      cupom.classList.add("feito");
+      cupom.querySelector(".cupom-num").textContent = `Pedido nº ${numero} · ${dd(agora.getDate())}/${dd(agora.getMonth() + 1)}, ${dd(agora.getHours())}:${dd(agora.getMinutes())}`;
+      lidos.textContent = `${nome} · ${diaTxt}, às ${selHora.value} · mesa para ${pessoas}${obs ? ` · ${obs}` : ""}`;
+      form.querySelector(".cupom-reenviar").href = url;
+      cupom.scrollTop = 0;
+    });
+    atualizarCarrinho();
   }
 
   /* ── Reserva: não deixa escolher dia que já passou ────────────────────── */
