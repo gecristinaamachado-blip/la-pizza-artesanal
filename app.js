@@ -642,7 +642,6 @@
         tag.style.transform = `translate(${Math.round(Math.max(0, Math.min(e.clientX - m.left - 40, m.width - Math.min(260, m.width * 0.7))))}px, ${Math.round(Math.max(0, e.clientY - m.top - 70))}px)`;
         tag.classList.add("visivel");
         clearTimeout(mesa._tag); mesa._tag = setTimeout(() => tag.classList.remove("visivel"), 2200);
-        if (celular) carrossel.scrollIntoView({ behavior: "smooth", block: "nearest" });
       } else if (!matchMedia("(hover: hover)").matches) {
         pz.classList.add("cortada");
         clearTimeout(mesa._t); mesa._t = setTimeout(() => pz.classList.remove("cortada"), 1600);
@@ -751,10 +750,8 @@
       requestAnimationFrame(() => requestAnimationFrame(() => aviso.classList.add("aberto")));
       clearTimeout(avisoT); avisoT = setTimeout(fecharAviso, 7000);
     };
-    aviso.querySelector(".aviso-continuar").addEventListener("click", () => {
-      fecharAviso();
-      if (celular) carrossel.scrollIntoView({ behavior: "smooth", block: "center" });
-    });
+    // "Escolher outra": a tela fica onde está (pizza, bordas e sabores já estão à vista)
+    aviso.querySelector(".aviso-continuar").addEventListener("click", fecharAviso);
     aviso.querySelector(".aviso-fechar").addEventListener("click", () => { fecharAviso(); abrirCupom(); });
 
     info.adicionar.addEventListener("click", async () => {
@@ -851,10 +848,18 @@
     });
     cupom.addEventListener("click", (e) => { if (e.target === cupom) fecharCupom(); }); // clique fora do papel fecha
     botaoCarrinho.addEventListener("click", abrirCupom);
+    // volta para a tela de montar só se ela não estiver à vista; no celular, encaixa pizza, bordas e sabores juntos
+    const irParaMontagem = () => {
+      const r = carrossel.getBoundingClientRect(), m = montar.getBoundingClientRect();
+      const aVista = celular ? r.top >= 0 && r.bottom <= innerHeight : m.top < innerHeight * 0.5 && m.bottom > innerHeight * 0.5;
+      if (aVista) return;
+      const alvo = celular ? scrollY + r.bottom - innerHeight + 12 : scrollY + m.top;
+      scrollTo({ top: alvo, behavior: calmo ? "auto" : "smooth" });
+    };
     form.querySelector(".cupom-x").addEventListener("click", fecharCupom);
     form.querySelector(".cupom-voltar").addEventListener("click", () => {
       fecharCupom();
-      montar.scrollIntoView({ behavior: calmo ? "auto" : "smooth", block: "start" });
+      irParaMontagem();
     });
     form.querySelector(".cupom-novo").addEventListener("click", fecharCupom);
 
