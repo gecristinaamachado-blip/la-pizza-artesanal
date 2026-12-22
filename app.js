@@ -126,6 +126,7 @@
     if (!n) return;
     const imgs = quadros.map((q) => q.querySelector("img"));
     const texto = sec.querySelector(".mostra-texto");
+    const sombraM = sec.querySelector(".mostra-sombra");
     const zoom = celular ? 0.04 : 0.1; // no celular a foto inteira aparece: zoom quase nulo para não cortar
     let ultimo = -1;
     efeitos.push(() => {
@@ -138,6 +139,7 @@
       // no fim, as letras sobem e saem primeiro; só depois a foto vai embora
       const saida = suave(limitar((prog - 0.8) / 0.13));
       if (texto) { texto.style.translate = `0 ${(-saida * 26).toFixed(2)}svh`; texto.style.opacity = (1 - saida).toFixed(3); }
+      if (sombraM) sombraM.style.opacity = (1 - saida * 0.85).toFixed(3);
       sec.classList.toggle("saindo", saida > 0.01);
       const chave = Math.round(pos * 400);
       if (chave === ultimo) return;
@@ -159,6 +161,8 @@
     if (!texto) return;
     const leitura = sec.classList.contains("tela-video--leitura");
     const fica = sec.classList.contains("tela-video--fica");
+    const sombra = sec.querySelector(".tela-video-sombra");
+    const titulo = sec.querySelector(".tela-video-titulo");
     let ultimo = -1;
     efeitos.push(() => {
       if (!perto(sec, 0.2)) return;
@@ -182,8 +186,11 @@
         const entra = limitar(p / A), sai = limitar((p - B) / (1 - B));
         const y = (1 - entra) * curso * A - sai * curso * (1 - B);
         texto.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0)`;
-        texto.style.opacity = Math.min(1, 0.15 + entra * 1.6).toFixed(3);
-        texto.style.pointerEvents = entra > 0.6 ? "" : "none";
+        // com título fixo no alto (Espaço kids), o texto se apaga enquanto sobe, para não passar por cima dele
+        texto.style.opacity = Math.min(1, 0.15 + entra * 1.6, titulo ? 1 - sai * 1.8 : 1).toFixed(3);
+        texto.style.pointerEvents = entra > 0.6 && sai < 0.3 ? "" : "none";
+        // a sombra só existe enquanto o texto está sobre a foto: sem "nuvem escura" no começo e no fim
+        if (sombra) sombra.style.opacity = Math.min(suave(entra), 1 - suave(sai)).toFixed(3);
         return;
       }
       const entra = suave(limitar(p / 0.3)), sai = suave(limitar((p - 0.62) / 0.28));
