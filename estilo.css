@@ -160,7 +160,7 @@ p { margin: 0 0 var(--e4); color: var(--texto-2); text-wrap: pretty; }
 /* ── Abertura cinematográfica ──────────────────────────────────────────── */
 .cine { position: relative; height: var(--altura, 420svh); }
 .cine-palco { position: sticky; top: 0; height: 100svh; overflow: hidden; background: var(--fundo); }
-.cine-palco picture { display: contents; }
+.cine-palco picture { position: absolute; inset: 0; display: block; }
 .cine-poster, .cine-canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .js .cine-canvas:not(.pronto) { opacity: 0; }
 /* Escurece só o lado onde está o texto, na própria cor do fundo (sem outra matiz) */
