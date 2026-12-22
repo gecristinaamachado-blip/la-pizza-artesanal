@@ -139,7 +139,8 @@
       // no fim, as letras sobem e saem primeiro; só depois a foto vai embora
       const saida = suave(limitar((prog - 0.8) / 0.13));
       if (texto) { texto.style.translate = `0 ${(-saida * 26).toFixed(2)}svh`; texto.style.opacity = (1 - saida).toFixed(3); }
-      if (sombraM) sombraM.style.opacity = (1 - saida * 0.85).toFixed(3);
+      // só no celular (as fotos verticais já se dissolvem no verde); no computador a sombra fica e faz a passagem suave
+      if (sombraM && celular) sombraM.style.opacity = (1 - saida * 0.85).toFixed(3);
       sec.classList.toggle("saindo", saida > 0.01);
       const chave = Math.round(pos * 400);
       if (chave === ultimo) return;
