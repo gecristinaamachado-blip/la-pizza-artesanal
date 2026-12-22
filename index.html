@@ -20,7 +20,7 @@
   <link rel="preload" as="image" href="assets/frames/poster.jpg" media="(min-width: 761px)">
   <link rel="preload" as="image" href="assets/frames/poster-celular.webp" media="(max-width: 760px)">
   <link rel="preconnect" href="https://maps.google.com">
-  <link rel="stylesheet" href="estilo.css?v=30">
+  <link rel="stylesheet" href="estilo.css?v=31">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -266,23 +266,18 @@
     </div>
   </section>
 
-  <!-- MOSTRA: a equipe, da cozinha ao salão -->
-  <section id="equipe" class="mostra mostra--equipe" style="--altura: 320svh" data-secao="equipe" aria-label="Nossa equipe">
-    <div class="mostra-palco">
-      <figure class="mostra-quadro">
-        <img src="assets/img/casa/equipe-cozinha.webp" srcset="assets/img/casa/equipe-cozinha-m.webp 800w, assets/img/casa/equipe-cozinha.webp 1600w" sizes="100vw" alt="Equipe da cozinha de avental verde abrindo massas no balcão de mármore, diante do forno a lenha" width="1600" height="900" loading="lazy">
-        <figcaption><span class="mostra-cena">A cozinha</span>As mãos que abrem cada massa, uma por vez, diante do forno.</figcaption>
-      </figure>
-      <figure class="mostra-quadro">
-        <img src="assets/img/casa/equipe-salao.webp" srcset="assets/img/casa/equipe-salao-m.webp 800w, assets/img/casa/equipe-salao.webp 1600w" sizes="100vw" alt="Equipe do salão de verde e creme, sorrindo, com uma pizza margherita servida à mesa" width="1600" height="900" loading="lazy">
-        <figcaption><span class="mostra-cena">O salão</span>Quem recebe você e cuida da mesa até a última fatia.</figcaption>
-      </figure>
-      <div class="mostra-sombra"></div>
-      <div class="contem mostra-texto">
-        <h2>Nossa equipe</h2>
+  <!-- TELA: o espaço kids, foto parada com o texto passando por cima -->
+  <section id="kids" class="tela-video tela-video--kids" data-secao="kids" aria-label="Espaço kids">
+    <div class="tela-video-palco">
+      <img class="tela-video-midia" src="assets/img/casa/espaco-kids.webp" srcset="assets/img/casa/espaco-kids-m.webp 960w, assets/img/casa/espaco-kids.webp 1792w" sizes="100vw" alt="Espaço kids colorido com escorregador, piscina de bolinhas e crianças brincando, com o salão e o forno a lenha ao fundo" width="1792" height="1008" loading="lazy" decoding="async">
+      <div class="tela-video-sombra"></div>
+      <div class="contem tela-video-texto">
+        <h2>Espaço kids</h2>
+        <p class="frase-grande">Enquanto a pizza assa, as crianças brincam.</p>
+        <p>Um cantinho colorido, pertinho do salão, para a família inteira jantar com calma e sem pressa de ir embora.</p>
       </div>
       <div class="cta-palco"><div class="contem acoes cta-palco-linha">
-        <a href="#visita" class="botao" data-whats>Reservar mesa</a>
+        <a href="#visita" class="botao" data-whats>Reservar mesa<span class="so-largo"> para a família</span></a>
         <a href="#cardapio" class="botao botao--secundario">Ver os sabores</a>
       </div></div>
     </div>

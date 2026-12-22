@@ -855,3 +855,25 @@ html:not(.js) .cta-palco { position: relative; bottom: auto; padding-block: var(
    ele faz uma rolagem automática que interrompe a medição de velocidade do Google */
 @media (max-width: 900px) { .js .palco-trilho.encaixe { scroll-snap-type: x mandatory; } }
 
+
+/* ── v11: Espaço kids, foto parada, mais suave, com o texto passando por cima ── */
+#kids { --altura: 200svh; }
+.tela-video--kids .tela-video-midia { filter: saturate(.72) brightness(.8) contrast(.95); }
+.tela-video--kids .tela-video-sombra {
+  background:
+    linear-gradient(to bottom, var(--fundo) 0%, transparent 16%),
+    linear-gradient(to top, var(--fundo) 0%, color-mix(in srgb, var(--fundo) 72%, transparent) 30%, transparent 62%),
+    linear-gradient(to right, color-mix(in srgb, var(--fundo) 88%, transparent) 0%, color-mix(in srgb, var(--fundo) 55%, transparent) 38%, transparent 68%); }
+.tela-video--kids .tela-video-texto h2 { font-size: clamp(44px, 5vw, 84px); margin-bottom: var(--e3); }
+.tela-video--kids .frase-grande { max-width: 18ch; font-size: clamp(28px, 3vw, 46px); margin-bottom: var(--e4); }
+.tela-video--kids .tela-video-texto p:not(.frase-grande) { max-width: 40ch; }
+@media (max-width: 760px) {
+  #kids { --altura: 165svh; }
+  .tela-video--kids .tela-video-midia { object-position: 34% center; }
+  .tela-video--kids .tela-video-sombra {
+    background:
+      linear-gradient(to bottom, var(--fundo) 0%, transparent 14%),
+      linear-gradient(to top, var(--fundo) 0%, color-mix(in srgb, var(--fundo) 86%, transparent) 46%, color-mix(in srgb, var(--fundo) 30%, transparent) 70%, transparent 85%); }
+  .tela-video--kids .tela-video-texto h2 { font-size: clamp(40px, 12vw, 56px); }
+  .tela-video--kids .frase-grande { font-size: clamp(26px, 7.4vw, 34px); }
+}
