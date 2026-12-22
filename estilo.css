@@ -1050,3 +1050,40 @@ html:not(.js) .vitrine-texto { position: relative; top: auto; transform: none; m
 @media (prefers-reduced-motion: reduce) {
   .fatia, .js .sabor img, .borda-opcao img { transition: none; }
 }
+
+/* ── v15: computador e notebook · a montagem do pedido cabe inteira numa tela ──
+   abas, pizza, nome, descrição, bordas, botão e sabores juntos; a barra do topo se recolhe */
+.topo { transition: transform 420ms var(--ease); }
+.topo.recolhido { transform: translateY(-120%); }
+@media (min-width: 901px) {
+  .montar { min-height: 100svh; padding-block: 18px 14px; display: flex; flex-direction: column; justify-content: center; }
+  .montar-grade { row-gap: 6px; }
+  .montar-cabeca { align-items: center; margin-bottom: 2px; }
+  .montar-cabeca h2 { font-size: clamp(30px, 2.8vw, 44px); }
+  .modo { padding: 9px 16px; }
+  .montar-mesa { --m: max(250px, min(44vw, calc(100svh - 290px), 600px)); }
+  .info-tipo { margin-bottom: 4px; font-size: 14px; }
+  .info-nome { font-size: clamp(28px, 2.5vw, 42px); margin-bottom: 6px; }
+  .info-desc { margin-bottom: 4px; line-height: 1.4; }
+  .info-fatos { margin-bottom: 12px; font-size: 14px; }
+  .info-metades { margin-bottom: 12px; }
+  .bordas { margin-bottom: 12px; }
+  .bordas legend { margin-bottom: 6px; }
+  .js .borda-opcao { flex-basis: 108px; padding: 7px 6px; gap: 0; }
+  .borda-opcao img { width: 50px; height: 50px; margin-bottom: 3px; }
+  .borda-nome { white-space: nowrap; font-size: 14px; }
+  .bordas-carrossel .carrossel-seta { top: 20px; }
+  .palco-dica { margin: 6px 0 0; font-size: 13px; }
+  .palco-carrossel { margin-top: 2px; }
+  .js .palco-trilho { padding-top: 8px; padding-bottom: 2px; }
+  .js .palco-trilho li { flex-basis: 116px; }
+  .js .sabor img { width: 78px; }
+  .carrossel-seta { top: 38px; }
+}
+@media (min-width: 901px) {
+  .pedindo .carrinho { top: 22px; bottom: auto; left: 50%; translate: -50% 0; animation: chega 380ms var(--ease); }
+  .pedindo .carrinho.pulou { animation: pulou 700ms var(--ease); }
+  @keyframes chega { from { opacity: 0; } to { opacity: 1; } }
+}
+/* notebook com tela baixa: a dica sai para sobrar espaço (o próprio botão já orienta) */
+@media (min-width: 901px) and (max-height: 700px) { .js .palco-dica { display: none; } }

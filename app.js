@@ -874,8 +874,34 @@
       const alvo = celular ? scrollY + r.bottom - innerHeight + 12 : scrollY + m.top;
       scrollTo({ top: alvo, behavior: calmo ? "auto" : "smooth" });
     };
-    // no celular, "Ver os sabores" e "Montar minha pizza" param com a tela de montar inteira à vista
-    if (celular) document.querySelectorAll('a[href="#montar"]').forEach((a) => a.addEventListener("click", (e) => {
+    // computador: enquanto o cliente monta o pedido, a barra do topo se recolhe e a montagem ocupa a tela inteira;
+    // se ele parar de rolar perto dela, a página encaixa a montagem certinho na tela
+    if (!celular) {
+      const topoBar = document.querySelector(".topo");
+      let parou = 0, encaixando = false;
+      const naMontagem = () => {
+        const m = montar.getBoundingClientRect();
+        const dentro = m.top < innerHeight * 0.3 && m.bottom > innerHeight * 0.7;
+        topoBar && topoBar.classList.toggle("recolhido", dentro);
+        document.body.classList.toggle("pedindo", dentro); // o "Seu pedido" sobe para o alto, sem cobrir os sabores
+      };
+      addEventListener("scroll", () => {
+        naMontagem();
+        clearTimeout(parou);
+        if (encaixando) return;
+        parou = setTimeout(() => {
+          const m = montar.getBoundingClientRect();
+          if (Math.abs(m.top) > 2 && Math.abs(m.top) < innerHeight * 0.22 && montar.offsetHeight <= innerHeight + 4) {
+            encaixando = true;
+            scrollTo({ top: scrollY + m.top, behavior: calmo ? "auto" : "smooth" });
+            setTimeout(() => (encaixando = false), 700);
+          }
+        }, 160);
+      }, { passive: true });
+      naMontagem();
+    }
+    // "Ver os sabores" e "Montar minha pizza" param com a tela de montar inteira à vista (celular e computador)
+    document.querySelectorAll('a[href="#montar"]').forEach((a) => a.addEventListener("click", (e) => {
       e.preventDefault(); irParaMontagem(true);
     }));
     form.querySelector(".cupom-x").addEventListener("click", fecharCupom);
