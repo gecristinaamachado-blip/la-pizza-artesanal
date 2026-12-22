@@ -711,7 +711,7 @@ html:not(.js) .mostra-texto { position: relative; top: auto; transform: none; pa
   .palco-info { max-width: none; }
   .palco-fundo::after { background: radial-gradient(ellipse 100% 60% at 50% 35%, transparent 30%, var(--fundo) 90%); }
   .js .palco-trilho {
-    justify-content: flex-start; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth;
+    justify-content: flex-start; overflow-x: auto; scroll-behavior: smooth;
     scrollbar-width: none; overscroll-behavior-x: contain; touch-action: pan-x pan-y;
   }
   .js .palco-trilho.poucos { justify-content: center; }
@@ -851,3 +851,7 @@ html:not(.js) .cta-palco { position: relative; bottom: auto; padding-block: var(
 /* contatos do rodapé: área de toque confortável (mínimo de 24 px e espaço entre eles) */
 .rodape-contatos { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .rodape-contatos a { display: inline-flex; align-items: center; min-height: 32px; }
+/* o encaixe dos sabores só liga depois do primeiro toque/rolagem: ligado no carregamento,
+   ele faz uma rolagem automática que interrompe a medição de velocidade do Google */
+@media (max-width: 900px) { .js .palco-trilho.encaixe { scroll-snap-type: x mandatory; } }
+

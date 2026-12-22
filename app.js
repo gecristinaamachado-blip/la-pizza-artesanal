@@ -48,7 +48,11 @@
     };
     if (imediato) {
       const gatilhos = ["scroll", "wheel", "touchstart", "pointerdown", "keydown"];
-      const ja = () => { gatilhos.forEach((g) => removeEventListener(g, ja)); comecar(); };
+      const ja = () => {
+        gatilhos.forEach((g) => removeEventListener(g, ja));
+        comecar();
+        document.querySelectorAll(".palco-trilho").forEach((t) => t.classList.add("encaixe"));
+      };
       gatilhos.forEach((g) => addEventListener(g, ja, { passive: true, once: true }));
       if (scrollY > 0) ja();
     } else new IntersectionObserver(([e], obs) => { if (e.isIntersecting) { comecar(); obs.disconnect(); } },
