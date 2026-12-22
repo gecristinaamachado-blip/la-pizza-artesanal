@@ -656,6 +656,11 @@ html:not(.js) .cta-palco { position: relative; bottom: auto; padding-block: var(
 /* ── v11: Espaço kids, foto parada, mais suave, com o texto passando por cima ── */
 .tela-video--leitura { --altura: 280svh; }
 .tela-video--kids .tela-video-midia { filter: saturate(.82) brightness(.94) contrast(.97); }
+/* bordas suaves fixas (em cima e embaixo): a foto se funde no verde do site, como nas outras seções,
+   mesmo quando a sombra do texto está apagada */
+.tela-video--leitura .tela-video-palco::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: linear-gradient(to bottom, var(--fundo) 0%, color-mix(in srgb, var(--fundo) 55%, transparent) 6%, transparent 16%),
+    linear-gradient(to top, var(--fundo) 0%, color-mix(in srgb, var(--fundo) 55%, transparent) 6%, transparent 16%); }
 /* título fixo no alto: quem rola já sabe na hora que a foto é o Espaço kids */
 .tela-video-titulo { position: absolute; z-index: 3; left: 0; right: 0; top: clamp(104px, 17svh, 160px); }
 .tela-video-titulo h2 { margin: 0; font-size: clamp(44px, 5vw, 84px); color: var(--texto); text-shadow: 0 2px 18px var(--sombra); }
