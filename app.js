@@ -158,6 +158,7 @@
     const texto = sec.querySelector(".tela-video-texto");
     if (!texto) return;
     const leitura = sec.classList.contains("tela-video--leitura");
+    const fica = sec.classList.contains("tela-video--fica");
     let ultimo = -1;
     efeitos.push(() => {
       if (!perto(sec, 0.2)) return;
@@ -165,6 +166,15 @@
       const chave = Math.round(p * 1000);
       if (chave === ultimo) return;
       ultimo = chave;
+      if (fica) {
+        // o texto sobe junto com a rolagem e fica na tela até o fim do vídeo (sai junto com a seção)
+        const curso = sec.offsetHeight - innerHeight, A = 0.3;
+        const entra = limitar(p / A);
+        texto.style.transform = `translate3d(0, ${((1 - entra) * curso * A).toFixed(1)}px, 0)`;
+        texto.style.opacity = Math.min(1, 0.15 + entra * 1.6).toFixed(3);
+        texto.style.pointerEvents = entra > 0.6 ? "" : "none";
+        return;
+      }
       if (leitura) {
         // o texto sobe junto com a rolagem (na mesma velocidade), para no lugar para ser lido
         // e depois sai para cima, também junto com a rolagem
@@ -849,13 +859,17 @@
     cupom.addEventListener("click", (e) => { if (e.target === cupom) fecharCupom(); }); // clique fora do papel fecha
     botaoCarrinho.addEventListener("click", abrirCupom);
     // volta para a tela de montar só se ela não estiver à vista; no celular, encaixa pizza, bordas e sabores juntos
-    const irParaMontagem = () => {
+    const irParaMontagem = (sempre) => {
       const r = carrossel.getBoundingClientRect(), m = montar.getBoundingClientRect();
       const aVista = celular ? r.top >= 0 && r.bottom <= innerHeight : m.top < innerHeight * 0.5 && m.bottom > innerHeight * 0.5;
-      if (aVista) return;
+      if (aVista && !sempre) return;
       const alvo = celular ? scrollY + r.bottom - innerHeight + 12 : scrollY + m.top;
       scrollTo({ top: alvo, behavior: calmo ? "auto" : "smooth" });
     };
+    // no celular, "Ver os sabores" e "Montar minha pizza" param com a tela de montar inteira à vista
+    if (celular) document.querySelectorAll('a[href="#montar"]').forEach((a) => a.addEventListener("click", (e) => {
+      e.preventDefault(); irParaMontagem(true);
+    }));
     form.querySelector(".cupom-x").addEventListener("click", fecharCupom);
     form.querySelector(".cupom-voltar").addEventListener("click", () => {
       fecharCupom();
