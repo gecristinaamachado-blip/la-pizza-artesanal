@@ -871,7 +871,8 @@ html:not(.js) .vitrine-texto { position: relative; top: auto; transform: none; m
 .js .palco-trilho { display: flex; gap: clamp(8px, 1.4vw, 22px); overflow-x: auto; padding: var(--e4) 4px var(--e2); scrollbar-width: none; overscroll-behavior-x: contain; scroll-behavior: smooth; }
 .js .palco-trilho::-webkit-scrollbar { display: none; }
 .js .palco-trilho li { flex: 0 0 128px; min-width: 0; scroll-snap-align: start; }
-.js .palco-trilho li[hidden] { display: none; }
+.sabor-grupo { display: none; }
+.js .palco-trilho li.sabor-grupo { display: block; flex: none; align-self: center; writing-mode: vertical-rl; rotate: 180deg; color: var(--caramelo); font-size: 14px; scroll-snap-align: none; }
 .js .sabor { position: relative; justify-items: center; text-align: center; }
 .js .sabor-desc { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .js .sabor img { width: 104px; transform-origin: 50% 50%; transition: transform 500ms var(--ease); pointer-events: none; }

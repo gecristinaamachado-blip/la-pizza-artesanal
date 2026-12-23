@@ -20,7 +20,7 @@
   <link rel="preload" as="image" href="assets/frames/poster.jpg" media="(min-width: 761px)">
   <link rel="preload" as="image" href="assets/frames/poster-celular.webp" media="(max-width: 760px)">
   <link rel="preconnect" href="https://maps.google.com">
-  <link rel="stylesheet" href="estilo.css?v=68">
+  <link rel="stylesheet" href="estilo.css?v=69">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -230,7 +230,7 @@
             <button type="button" class="metade" data-lado="a"><span>Metade esquerda</span><strong>Margherita com burrata</strong></button>
             <button type="button" class="metade" data-lado="b"><span>Metade direita</span><strong>Diavola</strong></button>
           </div>
-          <div class="metade-tipos" role="group" aria-label="Tipo de sabor da metade escolhida">
+          <div class="metade-tipos" role="group" aria-label="Ir para os sabores">
             <span class="metade-tipos-rotulo">Sabores da metade direita</span>
             <button type="button" class="metade-tipo" data-tipo="salgada" aria-pressed="false">Salgados</button>
             <button type="button" class="metade-tipo" data-tipo="doce" aria-pressed="true">Doces</button>
@@ -278,6 +278,7 @@
         <div class="palco-carrossel carrossel">
           <button type="button" class="carrossel-seta carrossel-seta--antes" aria-label="Sabores anteriores"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
           <ul class="palco-trilho carrossel-trilho" aria-label="Sabores">
+        <li class="sabor-grupo" data-tipo="salgada">Salgadas</li>
         <li><button type="button" class="sabor" data-id="01-margherita-burrata" data-tipo="salgada" data-preco="89.00"><img src="assets/cardapio/v12/massa/01-margherita-burrata-p.webp" alt="" width="240" height="240" loading="lazy" decoding="async"><span class="sabor-nome">Margherita com burrata</span><span class="sabor-desc" data-amostra>Molho de tomate, muçarela, burrata inteira e manjericão</span><span class="sabor-preco" data-amostra>R$ 89,00</span></button></li>
         <li><button type="button" class="sabor" data-id="02-parma-rucula-parmesao" data-tipo="salgada" data-preco="92.00"><img src="assets/cardapio/v12/massa/02-parma-rucula-parmesao-p.webp" alt="" width="240" height="240" loading="lazy" decoding="async"><span class="sabor-nome">Parma, rúcula e parmesão</span><span class="sabor-desc" data-amostra>Molho de tomate, muçarela, presunto parma, rúcula e lascas de parmesão</span><span class="sabor-preco" data-amostra>R$ 92,00</span></button></li>
         <li><button type="button" class="sabor" data-id="03-funghi-trufado" data-tipo="salgada" data-preco="86.00"><img src="assets/cardapio/v12/massa/03-funghi-trufado-p.webp" alt="" width="240" height="240" loading="lazy" decoding="async"><span class="sabor-nome">Funghi trufado</span><span class="sabor-desc" data-amostra>Muçarela, cogumelos salteados e azeite trufado</span><span class="sabor-preco" data-amostra>R$ 86,00</span></button></li>
@@ -287,6 +288,7 @@
         <li><button type="button" class="sabor" data-id="07-frango-catupiry" data-tipo="salgada" data-preco="72.00"><img src="assets/cardapio/v12/massa/07-frango-catupiry-p.webp" alt="" width="240" height="240" loading="lazy" decoding="async"><span class="sabor-nome">Frango com catupiry</span><span class="sabor-desc" data-amostra>Frango desfiado, catupiry, milho e salsinha</span><span class="sabor-preco" data-amostra>R$ 72,00</span></button></li>
         <li><button type="button" class="sabor" data-id="08-portuguesa-premium" data-tipo="salgada" data-preco="76.00"><img src="assets/cardapio/v12/massa/08-portuguesa-premium-p.webp" alt="" width="240" height="240" loading="lazy" decoding="async"><span class="sabor-nome">Portuguesa premium</span><span class="sabor-desc" data-amostra>Presunto, ovos, azeitona preta, pimentão e cebola roxa</span><span class="sabor-preco" data-amostra>R$ 76,00</span></button></li>
         <li><button type="button" class="sabor" data-id="09-caprese" data-tipo="salgada" data-preco="79.00"><img src="assets/cardapio/v12/massa/09-caprese-p.webp" alt="" width="240" height="240" loading="lazy" decoding="async"><span class="sabor-nome">Caprese</span><span class="sabor-desc" data-amostra>Muçarela de búfala, tomate assado, pesto e manjericão</span><span class="sabor-preco" data-amostra>R$ 79,00</span></button></li>
+        <li class="sabor-grupo" data-tipo="doce">Doces</li>
         <li><button type="button" class="sabor" data-id="10-chocolate-morango" data-tipo="doce" data-preco="69.00"><img src="assets/cardapio/v12/massa/10-chocolate-morango-p.webp" alt="" width="240" height="240" loading="lazy" decoding="async"><span class="sabor-nome">Chocolate com morango</span><span class="sabor-desc" data-amostra>Chocolate ao leite, morangos frescos e raspas de chocolate branco</span><span class="sabor-preco" data-amostra>R$ 69,00</span></button></li>
         <li><button type="button" class="sabor" data-id="11-brigadeiro" data-tipo="doce" data-preco="62.00"><img src="assets/cardapio/v12/massa/11-brigadeiro-p.webp" alt="" width="240" height="240" loading="lazy" decoding="async"><span class="sabor-nome">Brigadeiro</span><span class="sabor-desc" data-amostra>Creme de brigadeiro, granulado e brigadeiros inteiros</span><span class="sabor-preco" data-amostra>R$ 62,00</span></button></li>
         <li><button type="button" class="sabor" data-id="12-romeu-julieta" data-tipo="doce" data-preco="64.00"><img src="assets/cardapio/v12/massa/12-romeu-julieta-p.webp" alt="" width="240" height="240" loading="lazy" decoding="async"><span class="sabor-nome">Romeu e Julieta</span><span class="sabor-desc" data-amostra>Muçarela derretida com cubos de goiabada</span><span class="sabor-preco" data-amostra>R$ 64,00</span></button></li>
@@ -558,6 +560,6 @@
 </a>
 
 <script src="config.js?v=9"></script>
-<script src="app.js?v=68"></script>
+<script src="app.js?v=69"></script>
 </body>
 </html>

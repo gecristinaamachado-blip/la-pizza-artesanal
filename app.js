@@ -433,7 +433,7 @@
     }
 
     let modo = "salgada", atual = { a: "01-margherita-burrata", b: "01-margherita-burrata" }, escolhendo = "a"; // o lado escolhido vale para o sabor e para a borda
-    let tipoLista = "salgada"; // meio a meio: quais sabores o carrossel mostra para a metade escolhida
+    let tipoLista = "salgada"; // atalho aceso (Salgados ou Doces); os sabores ficam todos sempre na lista
     // borda: 1 ou 2 sabores, um por metade; "borda" só fica preenchida quando a escolha está completa
     let par = { a: "", b: "" }, bordaDois = false, soUma = false; // soUma: o cliente pediu uma borda só na pizza meio a meio
     const porLado = () => modo === "dois" || bordaDois;
@@ -569,10 +569,14 @@
         const lado = escolhendo;
         if (atual[lado] === id) return;
         atual[lado] = id;
+        acenderAtalho(dados[id].tipo);
         mostrarInfo(); trocar([lado], id);
       } else {
         if (atual.a === id && atual.b === id) return;
         atual = { a: id, b: id };
+        // pizza inteira: a aba acompanha o sabor escolhido
+        modo = dados[id].tipo;
+        modos.forEach((x) => x.setAttribute("aria-selected", String(x.dataset.modo === modo)));
         mostrarInfo(); trocar(["a", "b"], id);
       }
     };
@@ -621,18 +625,24 @@
     const carBordas = fazerCarrossel(montar.querySelector(".bordas-carrossel"));
     radios.forEach((r) => r.addEventListener("change", () => r.checked && carBordas.centralizar(r.closest(".borda-opcao"))));
     botoes.forEach((b) => b.addEventListener("click", () => centralizarSabor(b.parentElement)));
-    const filtrar = () => {
-      const tipo = modo === "dois" ? tipoLista : modo;
-      botoes.forEach((b) => { b.parentElement.hidden = b.dataset.tipo !== tipo; });
+    const acenderAtalho = (tipo) => {
+      tipoLista = tipo;
       tipos.forEach((t) => t.setAttribute("aria-pressed", String(t.dataset.tipo === tipoLista)));
       tiposRotulo.textContent = `Sabores da metade ${escolhendo === "a" ? "esquerda" : "direita"}`;
-      trilho.scrollTo({ left: 0, behavior: "instant" }); atualizarSetas();
+      atualizarSetas();
+    };
+    // todos os sabores estão sempre no carrossel: aqui ele só corre até as salgadas ou até as doces
+    const irPara = (tipo) => {
+      acenderAtalho(tipo);
+      const grupo = trilho.querySelector(`.sabor-grupo[data-tipo="${tipo}"]`);
+      const folga = parseFloat(getComputedStyle(trilho).paddingLeft) || 0;
+      trilho.scrollBy({ left: grupo.getBoundingClientRect().left - trilho.getBoundingClientRect().left - folga, behavior: calmo ? "auto" : "smooth" });
     };
     // escolhe o lado (na pizza ou nos botões): dali em diante sabor e borda vão para ele, até o cliente trocar de lado
     const escolherLado = (lado) => {
       escolhendo = lado;
       if (modo === "dois") {
-        tipoLista = dados[atual[lado]].tipo; filtrar();
+        acenderAtalho(dados[atual[lado]].tipo);
         const marcado = botoes.find((b) => b.dataset.id === atual[lado]);
         if (marcado) centralizarSabor(marcado.parentElement);
       }
@@ -640,7 +650,7 @@
       if (bordaDois && par[lado]) carBordas.centralizar(radios.find((r) => r.value === par[lado]).closest(".borda-opcao"));
       else sugerirBordas();
     };
-    tipos.forEach((t) => t.addEventListener("click", () => { tipoLista = t.dataset.tipo; filtrar(); }));
+    tipos.forEach((t) => t.addEventListener("click", () => irPara(t.dataset.tipo)));
 
     modos.forEach((t) => t.addEventListener("click", () => {
       if (t.dataset.modo === modo) return;
@@ -660,7 +670,7 @@
         const remontar = ["a", "b"].filter((l) => atual[l] !== primeiro);
         atual = { a: primeiro, b: primeiro };
         if (bordaDois && par.a === par.b) bordaDois = false;
-        mostrarBordas(); filtrar();
+        mostrarBordas(); irPara(modo);
         if (remontar.length) trocar(remontar, primeiro);
         sugerirBordas();
       }
@@ -781,7 +791,7 @@
       if (pa && pa.dataset.src) pa.src = fonte(pa);
       pintar("a", atual.a); pintar("b", atual.b);
     });
-    filtrar(); mostrarInfo();
+    acenderAtalho(modo); mostrarInfo();
 
     /* 3 · Carrinho */
     const CHAVE = "lapizza-pedido";
