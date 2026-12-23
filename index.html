@@ -20,7 +20,7 @@
   <link rel="preload" as="image" href="assets/frames/poster.jpg" media="(min-width: 761px)">
   <link rel="preload" as="image" href="assets/frames/poster-celular.webp" media="(max-width: 760px)">
   <link rel="preconnect" href="https://maps.google.com">
-  <link rel="stylesheet" href="estilo.css?v=64">
+  <link rel="stylesheet" href="estilo.css?v=67">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -212,7 +212,8 @@
               <img class="pz-massa pz-massa--b" alt="" width="900" height="900" decoding="async">
             </div>
             <div class="pz-fatias pz-fatias--massa"></div>
-            <img class="pz-borda" alt="" width="920" height="920" decoding="async">
+            <img class="pz-borda pz-borda--a" alt="" width="920" height="920" decoding="async">
+            <img class="pz-borda pz-borda--b" alt="" width="920" height="920" decoding="async">
             <div class="pz-fatias pz-fatias--borda"></div>
           </div>
           <p class="fatia-tag"></p>
@@ -228,8 +229,22 @@
             <button type="button" class="metade" data-lado="a"><span>Metade esquerda</span><strong>Margherita com burrata</strong></button>
             <button type="button" class="metade" data-lado="b"><span>Metade direita</span><strong>Diavola</strong></button>
           </div>
+          <div class="metade-tipos" role="group" aria-label="Tipo de sabor da metade escolhida">
+            <span class="metade-tipos-rotulo">Sabores da metade direita</span>
+            <button type="button" class="metade-tipo" data-tipo="salgada" aria-pressed="false">Salgados</button>
+            <button type="button" class="metade-tipo" data-tipo="doce" aria-pressed="true">Doces</button>
+          </div>
           <fieldset class="bordas">
             <legend>Escolha a borda</legend>
+            <div class="bordas-topo">
+              <span class="bordas-rotulo" aria-hidden="true">Escolha a borda</span>
+              <button type="button" class="borda-modo" data-bordas="1" aria-pressed="true">1 sabor</button>
+              <button type="button" class="borda-modo" data-bordas="2" aria-pressed="false">2 sabores</button>
+            </div>
+            <div class="borda-metades" role="group" aria-label="Metades da borda">
+              <button type="button" class="borda-metade" data-lado="a" aria-pressed="true"><span>Esquerda:</span> <strong>escolha</strong></button>
+              <button type="button" class="borda-metade" data-lado="b" aria-pressed="false"><span>Direita:</span> <strong>escolha</strong></button>
+            </div>
             <div class="carrossel bordas-carrossel">
             <button type="button" class="carrossel-seta carrossel-seta--antes" aria-label="Bordas anteriores"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
             <div class="bordas-lista carrossel-trilho">
@@ -238,7 +253,12 @@
             <label class="borda-opcao"><input type="radio" name="borda" value="cheddar" data-preco="12"><img src="assets/cardapio/v12/borda/cheddar-p.webp" alt="" width="160" height="160" loading="lazy" decoding="async" draggable="false"><span class="borda-nome">Cheddar</span><span class="borda-preco" data-amostra>+ R$ 12,00</span></label>
             <label class="borda-opcao"><input type="radio" name="borda" value="cream-cheese" data-preco="14"><img src="assets/cardapio/v12/borda/cream-cheese-p.webp" alt="" width="160" height="160" loading="lazy" decoding="async" draggable="false"><span class="borda-nome">Cream cheese</span><span class="borda-preco" data-amostra>+ R$ 14,00</span></label>
             <label class="borda-opcao"><input type="radio" name="borda" value="mucarela" data-preco="12"><img src="assets/cardapio/v12/borda/mucarela-p.webp" alt="" width="160" height="160" loading="lazy" decoding="async" draggable="false"><span class="borda-nome">Muçarela</span><span class="borda-preco" data-amostra>+ R$ 12,00</span></label>
+            <span class="bordas-grupo">Doces</span>
             <label class="borda-opcao"><input type="radio" name="borda" value="chocolate" data-preco="14"><img src="assets/cardapio/v12/borda/chocolate-p.webp" alt="" width="160" height="160" loading="lazy" decoding="async" draggable="false"><span class="borda-nome">Chocolate</span><span class="borda-preco" data-amostra>+ R$ 14,00</span></label>
+            <label class="borda-opcao"><input type="radio" name="borda" value="chocolate-branco" data-preco="14"><img src="assets/cardapio/v12/borda/chocolate-branco-p.webp" alt="" width="160" height="160" loading="lazy" decoding="async" draggable="false"><span class="borda-nome">Chocolate branco</span><span class="borda-preco" data-amostra>+ R$ 14,00</span></label>
+            <label class="borda-opcao"><input type="radio" name="borda" value="doce-de-leite" data-preco="14"><img src="assets/cardapio/v12/borda/doce-de-leite-p.webp" alt="" width="160" height="160" loading="lazy" decoding="async" draggable="false"><span class="borda-nome">Doce de leite</span><span class="borda-preco" data-amostra>+ R$ 14,00</span></label>
+            <label class="borda-opcao"><input type="radio" name="borda" value="goiabada" data-preco="12"><img src="assets/cardapio/v12/borda/goiabada-p.webp" alt="" width="160" height="160" loading="lazy" decoding="async" draggable="false"><span class="borda-nome">Goiabada</span><span class="borda-preco" data-amostra>+ R$ 12,00</span></label>
+            <label class="borda-opcao"><input type="radio" name="borda" value="pistache" data-preco="16"><img src="assets/cardapio/v12/borda/pistache-p.webp" alt="" width="160" height="160" loading="lazy" decoding="async" draggable="false"><span class="borda-nome">Pistache</span><span class="borda-preco" data-amostra>+ R$ 16,00</span></label>
             </div>
             <button type="button" class="carrossel-seta carrossel-seta--depois" aria-label="Próximas bordas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
             </div>
@@ -537,6 +557,6 @@
 </a>
 
 <script src="config.js?v=9"></script>
-<script src="app.js?v=64"></script>
+<script src="app.js?v=67"></script>
 </body>
 </html>

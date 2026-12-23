@@ -377,12 +377,14 @@
     const mesa = montar.querySelector(".montar-mesa");
     const pz = montar.querySelector(".pz");
     const massaA = montar.querySelector(".pz-massa--a"), massaB = montar.querySelector(".pz-massa--b");
-    const bordaImg = montar.querySelector(".pz-borda");
+    const bordaImgs = { a: montar.querySelector(".pz-borda--a"), b: montar.querySelector(".pz-borda--b") };
     const tag = montar.querySelector(".fatia-tag");
     const botoes = [...montar.querySelectorAll(".sabor")];
     const modos = [...montar.querySelectorAll(".modo")];
     const metades = [...montar.querySelectorAll(".metade")];
+    const tipos = [...montar.querySelectorAll(".metade-tipo")], tiposRotulo = montar.querySelector(".metade-tipos-rotulo");
     const radios = [...montar.querySelectorAll(".borda-opcao input")];
+    const bordaModos = [...montar.querySelectorAll(".borda-modo")], bordaMetades = [...montar.querySelectorAll(".borda-metade")];
     const bordasBox = montar.querySelector(".bordas");
     const info = {
       tipo: montar.querySelector(".info-tipo"), nome: montar.querySelector(".info-nome"), desc: montar.querySelector(".info-desc"),
@@ -431,6 +433,11 @@
     }
 
     let modo = "salgada", atual = { a: "01-margherita-burrata", b: "01-margherita-burrata" }, escolhendo = "b";
+    let tipoLista = "salgada"; // meio a meio: quais sabores o carrossel mostra para a metade escolhida
+    // borda: 1 ou 2 sabores, um por metade; "borda" só fica preenchida quando a escolha está completa
+    let par = { a: "", b: "" }, bordaDois = false, bordaLado = "a";
+    const temBorda = () => !!(par.a || par.b);
+    const precoBorda = (ids) => Math.max(0, ...ids.filter(Boolean).map((id) => bordas[id].preco)); // 2 sabores: vale o mais caro
     let borda = "", qtd = 1, ocupado = Promise.resolve();
 
     const pintar = (lado, id) => {
@@ -440,7 +447,7 @@
     const precoAtual = () => {
       const a = dados[atual.a], b = dados[atual.b];
       const base = modo === "dois" ? Math.max(a.preco, b.preco) : a.preco;
-      return base + (borda ? bordas[borda].preco : 0);
+      return base + precoBorda([par.a, par.b]);
     };
     const nomeAtual = () => {
       const a = dados[atual.a], b = dados[atual.b];
@@ -454,7 +461,9 @@
       info.total.textContent = reais(precoAtual() * qtd);
       info.qtd.textContent = qtd;
       metades.forEach((m) => {
-        m.querySelector("strong").textContent = dados[atual[m.dataset.lado]].nome;
+        const d = dados[atual[m.dataset.lado]];
+        m.querySelector("strong").textContent = d.nome;
+        m.querySelector("span").textContent = `Metade ${m.dataset.lado === "a" ? "esquerda" : "direita"} · ${d.tipo}`;
         m.classList.toggle("escolhendo", m.dataset.lado === escolhendo);
       });
       fatias.forEach((f) => { f.el.classList.toggle("alvo", dois && f.lado === escolhendo); f.eb.classList.toggle("alvo", dois && f.lado === escolhendo); });
@@ -494,25 +503,67 @@
       return ocupado;
     };
 
-    /* a borda escolhida "fecha" a pizza: o anel desce em volta da massa e encaixa */
-    const porBorda = async (id) => {
-      const tinha = !!borda;
-      borda = id;
-      radios.forEach((r) => r.closest(".borda-opcao").classList.toggle("marcada", r.value === id));
+    /* a borda escolhida "fecha" a pizza: o anel (ou meio anel, com 2 sabores) desce em volta da massa e encaixa */
+    const mostrarBordas = () => {
+      borda = !par.a || !par.b ? "" : par.a === par.b ? par.a : `${par.a}+${par.b}`;
+      montar.classList.toggle("borda-dois", bordaDois);
+      bordaModos.forEach((m) => m.setAttribute("aria-pressed", String((m.dataset.bordas === "2") === bordaDois)));
+      bordaMetades.forEach((m) => {
+        const id = par[m.dataset.lado];
+        m.querySelector("strong").textContent = id ? bordas[id].nome : "escolha";
+        m.setAttribute("aria-pressed", String(m.dataset.lado === bordaLado));
+      });
+      const marcada = par[bordaDois ? bordaLado : "a"];
+      radios.forEach((r) => { r.checked = r.value === marcada; r.closest(".borda-opcao").classList.toggle("marcada", r.checked); });
       mostrarInfo();
-      const src = bordaSrc(id);
-      await carregar(src);
-      if (borda !== id) return;
-      bordaImg.src = src;
-      fatias.forEach((f) => (f.imgB.src = src));
-      pz.classList.add("com-borda");
-      animar(bordaImg, tinha
-        ? [{ opacity: 0.2, transform: "rotate(-30deg) scale(1.04)" }, { opacity: 1, transform: "none" }]
-        : [{ opacity: 0, transform: "scale(1.5)" }, { opacity: 1, offset: 0.5 }, { opacity: 1, transform: "scale(0.98)", offset: 0.82 }, { opacity: 1, transform: "none" }],
-        { duration: tinha ? 900 : 1300, easing: "cubic-bezier(.22,.61,.36,1)" });
+    };
+    const pintarBordas = () => {
+      ["a", "b"].forEach((l) => {
+        const src = par[l] ? bordaSrc(par[l]) : "";
+        if (src) bordaImgs[l].src = src;
+        bordaImgs[l].classList.toggle("posta", !!src);
+        fatias.forEach((f) => { if (f.lado === l) { if (src) f.imgB.src = src; f.imgB.style.visibility = src ? "" : "hidden"; } });
+      });
+      pz.classList.toggle("borda-igual", par.a === par.b); // borda de um sabor só: anel inteiro, sem emenda
+      pz.classList.toggle("com-borda", temBorda());
+    };
+    const porBorda = async (id) => {
+      const lados = bordaDois ? [bordaLado] : ["a", "b"], tinha = lados.every((l) => par[l]);
+      lados.forEach((l) => (par[l] = id));
+      // com 2 sabores, a primeira escolha já passa a vez para a metade que falta
+      if (bordaDois) { const outro = bordaLado === "a" ? "b" : "a"; if (!par[outro]) bordaLado = outro; }
+      mostrarBordas();
+      await carregar(bordaSrc(id));
+      if (lados.some((l) => par[l] !== id)) return;
+      pintarBordas();
+      const meia = lados.length === 1, fora = lados[0] === "a" ? -1 : 1;
+      lados.forEach((l) => animar(bordaImgs[l], meia
+        ? [{ opacity: 0, transform: `translateX(${fora * 14}%)` }, { opacity: 1, offset: 0.5 }, { opacity: 1, transform: "none" }]
+        : tinha
+          ? [{ opacity: 0.2, transform: "rotate(-30deg) scale(1.04)" }, { opacity: 1, transform: "none" }]
+          : [{ opacity: 0, transform: "scale(1.5)" }, { opacity: 1, offset: 0.5 }, { opacity: 1, transform: "scale(0.98)", offset: 0.82 }, { opacity: 1, transform: "none" }],
+        { duration: tinha || meia ? 900 : 1300, easing: "cubic-bezier(.22,.61,.36,1)" }));
       if (!tinha) animar(pz, [{ transform: "none" }, { transform: "scale(1.025)", offset: 0.85 }, { transform: "none" }], { duration: 1300, easing: "ease-out" });
       vapor.rajada();
     };
+    bordaModos.forEach((m) => m.addEventListener("click", () => {
+      const dois = m.dataset.bordas === "2";
+      if (dois === bordaDois) return;
+      bordaDois = dois;
+      if (dois) { par.b = ""; bordaLado = par.a ? "b" : "a"; } // a borda já escolhida fica à esquerda
+      else { par.a = par.b = par.a || par.b; bordaLado = "a"; }
+      mostrarBordas(); pintarBordas(); sugerirBordas();
+    }));
+    // enquanto a borda não foi escolhida, pizza (ou metade) doce já mostra as bordas doces
+    const sugerirBordas = () => {
+      const l = bordaDois ? bordaLado : "a", soDoce = bordaDois ? dados[atual[l]].tipo === "doce" : modo === "doce";
+      if (!par[l] && soDoce) carBordas.centralizar(radios.find((r) => r.value === "chocolate-branco").closest(".borda-opcao"));
+    };
+    bordaMetades.forEach((m) => m.addEventListener("click", () => {
+      bordaLado = m.dataset.lado; mostrarBordas();
+      if (par[bordaLado]) carBordas.centralizar(radios.find((r) => r.value === par[bordaLado]).closest(".borda-opcao"));
+      else sugerirBordas();
+    }));
     radios.forEach((r) => r.addEventListener("change", () => r.checked && porBorda(r.value)));
 
     const escolher = (id) => {
@@ -520,8 +571,7 @@
         const lado = escolhendo;
         if (atual[lado] === id) return;
         atual[lado] = id;
-        escolhendo = lado === "a" ? "b" : "a";
-        mostrarInfo(); trocar([lado], id);
+        escolherLado(lado === "a" ? "b" : "a"); trocar([lado], id);
       } else {
         if (atual.a === id && atual.b === id) return;
         atual = { a: id, b: id };
@@ -574,32 +624,43 @@
     radios.forEach((r) => r.addEventListener("change", () => r.checked && carBordas.centralizar(r.closest(".borda-opcao"))));
     botoes.forEach((b) => b.addEventListener("click", () => centralizarSabor(b.parentElement)));
     const filtrar = () => {
-      botoes.forEach((b) => { b.parentElement.hidden = modo !== "dois" && b.dataset.tipo !== modo; });
-      trilho.scrollLeft = 0; atualizarSetas();
+      const tipo = modo === "dois" ? tipoLista : modo;
+      botoes.forEach((b) => { b.parentElement.hidden = b.dataset.tipo !== tipo; });
+      tipos.forEach((t) => t.setAttribute("aria-pressed", String(t.dataset.tipo === tipoLista)));
+      tiposRotulo.textContent = `Sabores da metade ${escolhendo === "a" ? "esquerda" : "direita"}`;
+      trilho.scrollTo({ left: 0, behavior: "instant" }); atualizarSetas();
     };
+    // meio a meio: cada metade pode ser salgada ou doce; a lista acompanha a metade escolhida
+    const escolherLado = (lado) => {
+      escolhendo = lado; tipoLista = dados[atual[lado]].tipo;
+      mostrarInfo(); filtrar();
+      const marcado = botoes.find((b) => b.dataset.id === atual[lado]);
+      if (marcado) centralizarSabor(marcado.parentElement);
+    };
+    tipos.forEach((t) => t.addEventListener("click", () => { tipoLista = t.dataset.tipo; filtrar(); }));
 
     modos.forEach((t) => t.addEventListener("click", () => {
       if (t.dataset.modo === modo) return;
       modo = t.dataset.modo;
       modos.forEach((x) => x.setAttribute("aria-selected", String(x === t)));
       montar.classList.toggle("modo-dois", modo === "dois");
-      filtrar();
       if (modo === "dois") {
-        // começa meio a meio: o sabor atual à esquerda e outro do mesmo tipo à direita
+        // começa misturada: o sabor atual à esquerda e um do outro tipo (doce ou salgado) à direita
         const tipo = dados[atual.a].tipo;
-        const outro = botoes.find((b) => b.dataset.id !== atual.a && b.dataset.tipo === tipo).dataset.id;
-        atual.b = outro; escolhendo = "b";
-        mostrarInfo(); trocar(["b"], outro);
+        const outro = botoes.find((b) => b.dataset.tipo !== tipo).dataset.id;
+        atual.b = outro;
+        escolherLado("b"); trocar(["b"], outro);
       } else {
         // volta a ser uma pizza inteira: só as metades que tinham outro sabor são remontadas
         const primeiro = dados[atual.a].tipo === modo ? atual.a : botoes.find((b) => b.dataset.tipo === modo).dataset.id;
         const remontar = ["a", "b"].filter((l) => atual[l] !== primeiro);
         atual = { a: primeiro, b: primeiro };
-        mostrarInfo();
+        mostrarInfo(); filtrar();
         if (remontar.length) trocar(remontar, primeiro);
+        sugerirBordas();
       }
     }));
-    metades.forEach((m) => m.addEventListener("click", () => { escolhendo = m.dataset.lado; mostrarInfo(); }));
+    metades.forEach((m) => m.addEventListener("click", () => escolherLado(m.dataset.lado)));
     botoes.forEach((b) => {
       b.addEventListener("click", () => escolher(b.dataset.id));
       b.addEventListener("pointerenter", () => carregar(massaSrc(b.dataset.id)), { passive: true });
@@ -611,7 +672,7 @@
 
     // pizza na pá: abre em fatias com o mouse e levanta a fatia apontada
     const R = 0.36; // raio da massa em relação ao conjunto; com borda, 0,49
-    const raio = () => (borda ? 0.49 : R);
+    const raio = () => (temBorda() ? 0.49 : R);
     let erguida = -1;
     const soltar = () => {
       pz.classList.remove("cortada"); tag.classList.remove("visivel");
@@ -653,8 +714,7 @@
       if (!dentro) return;
       if (modo === "dois") {
         // meio a meio: o lado tocado da pizza é a metade que recebe o próximo sabor
-        escolhendo = nx < 0 ? "a" : "b";
-        mostrarInfo();
+        escolherLado(nx < 0 ? "a" : "b");
         tag.textContent = `Agora escolha o sabor da metade ${escolhendo === "a" ? "esquerda" : "direita"}`;
         const m = mesa.getBoundingClientRect();
         tag.style.transform = `translate(${Math.round(Math.max(0, Math.min(e.clientX - m.left - 40, m.width - Math.min(260, m.width * 0.7))))}px, ${Math.round(Math.max(0, e.clientY - m.top - 70))}px)`;
@@ -721,11 +781,18 @@
     /* 3 · Carrinho */
     const CHAVE = "lapizza-pedido";
     let itens = [];
-    try { itens = JSON.parse(localStorage.getItem(CHAVE) || "[]").filter((i) => i && i.sabores && i.sabores.every((s) => dados[s]) && (!i.borda || bordas[i.borda])); } catch (e) { itens = []; }
+    try { itens = JSON.parse(localStorage.getItem(CHAVE) || "[]").filter((i) => i && i.sabores && i.sabores.every((s) => dados[s]) && i.borda && i.borda.split("+").every((b) => bordas[b])); } catch (e) { itens = []; }
     const guardar = () => { try { localStorage.setItem(CHAVE, JSON.stringify(itens)); } catch (e) { /* sem armazenamento: segue só na tela */ } };
-    const precoItem = (i) => Math.max(...i.sabores.map((s) => dados[s].preco)) + (i.borda ? bordas[i.borda].preco : 0);
+    const precoItem = (i) => Math.max(...i.sabores.map((s) => dados[s].preco)) + precoBorda(i.borda.split("+"));
     const nomeItem = (i) => (i.sabores.length > 1 ? `Meio a meio: ${dados[i.sabores[0]].nome} e ${dados[i.sabores[1]].nome}` : dados[i.sabores[0]].nome);
-    const bordaItem = (i) => (i.borda === "tradicional" ? "Borda tradicional" : `Borda de ${bordas[i.borda].nome.toLowerCase()}`);
+    const bordaItem = (i, comLado) => {
+      const [a, b] = i.borda.split("+").map((id) => (id === "tradicional" ? "tradicional" : `de ${bordas[id].nome.toLowerCase()}`));
+      if (!b) return `Borda ${a}`;
+      // duas bordas em pizza meio a meio: diz qual borda vai em qual sabor
+      return comLado && i.sabores.length > 1
+        ? `Borda ${a} no lado ${dados[i.sabores[0]].nome} e ${b} no lado ${dados[i.sabores[1]].nome}`
+        : `Borda metade ${a} e metade ${b}`;
+    };
     const totalPedido = () => itens.reduce((s, i) => s + precoItem(i) * i.qtd, 0);
     const contar = () => itens.reduce((s, i) => s + i.qtd, 0);
 
@@ -776,7 +843,7 @@
       if (!borda) {
         // falta a borda: o quadro das bordas balança e recebe o foco
         bordasBox.classList.remove("pede"); void bordasBox.offsetWidth; bordasBox.classList.add("pede");
-        tag.textContent = "Falta escolher a borda"; tag.style.transform = "translate(16px, 16px)"; tag.classList.add("visivel");
+        tag.textContent = temBorda() ? "Falta escolher a outra metade da borda" : "Falta escolher a borda"; tag.style.transform = "translate(16px, 16px)"; tag.classList.add("visivel");
         clearTimeout(mesa._tag); mesa._tag = setTimeout(() => tag.classList.remove("visivel"), 2000);
         radios[0].focus({ preventScroll: true });
         return;
@@ -836,7 +903,7 @@
           <span class="cupom-item-qtd"><button type="button" class="cupom-menos" aria-label="Uma a menos">−</button><span class="cupom-q"></span><button type="button" class="cupom-mais" aria-label="Uma a mais">+</button><button type="button" class="cupom-tirar">Tirar</button></span>`;
         li.querySelector("img").src = dados[i.sabores[0]].mini;
         li.querySelector(".cupom-item-nome").textContent = `${i.qtd}× ${nomeItem(i)}`;
-        li.querySelector(".cupom-item-borda").textContent = `${bordaItem(i)} · ${reais(precoItem(i))} cada`;
+        li.querySelector(".cupom-item-borda").textContent = `${bordaItem(i, true)} · ${reais(precoItem(i))} cada`;
         li.querySelector(".cupom-item-preco").textContent = reais(precoItem(i) * i.qtd);
         li.querySelector(".cupom-q").textContent = `${i.qtd} ${i.qtd === 1 ? "pizza" : "pizzas"}`;
         li.querySelector(".cupom-menos").addEventListener("click", () => { if (i.qtd > 1) { i.qtd--; mudou(); } });
@@ -928,7 +995,7 @@
       const linhas = [
         "Olá! Quero fazer um pedido para comer na pizzaria.", "",
         `*Pedido ${numero}*`,
-        ...itens.map((i) => `${i.qtd}x ${nomeItem(i)} · ${bordaItem(i).toLowerCase()} · ${reais(precoItem(i) * i.qtd)}`),
+        ...itens.map((i) => `${i.qtd}x ${nomeItem(i)} · ${bordaItem(i, true).replace("Borda", "borda")} · ${reais(precoItem(i) * i.qtd)}`),
         "", `*Total: ${reais(totalPedido())}*`, "",
         `Nome: ${nome}`, `Dia: ${diaTxt}, às ${selHora.value}`, `Mesa para: ${pessoas}`,
         ...(obs ? [`Observação: ${obs}`] : []),

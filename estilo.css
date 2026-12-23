@@ -765,7 +765,11 @@ html:not(.js) .vitrine-texto { position: relative; top: auto; transform: none; m
 .pz-massa--b { clip-path: inset(0 0 0 50%); }
 .pz-borda, .fatia-borda { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
 .js .pz-borda { opacity: 0; transition: opacity 400ms var(--ease); }
-.js .pz.com-borda .pz-borda { opacity: 1; }
+.js .pz-borda.posta { opacity: 1; }
+.pz-borda--a { clip-path: inset(0 50% 0 0); }
+.pz-borda--b { clip-path: inset(0 0 0 50%); }
+.pz.borda-igual .pz-borda--a { clip-path: none; }
+.pz.borda-igual .pz-borda--b { visibility: hidden; }
 .js .pz-fatias--borda { opacity: 0; }
 .js .pz.cortada.com-borda .pz-fatias--borda { opacity: 1; }
 .js .pz.cortada .pz-borda, .js .pz.cortada .pz-base, .js .pz.montando .pz-base { opacity: 0; }
@@ -790,7 +794,14 @@ html:not(.js) .vitrine-texto { position: relative; top: auto; transform: none; m
 .info-fatos { margin: 0 0 var(--e5); color: var(--texto-3); font-size: 15px; }
 .info-metades { display: none; gap: var(--e2); margin: 0 0 var(--e5); }
 .montar.modo-dois .info-metades { display: grid; grid-template-columns: 1fr 1fr; }
-.montar.modo-dois .info-desc { display: none; }
+.montar.modo-dois .info-desc, .montar.modo-dois .info-nome { display: none; }
+.metade-tipos { display: none; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 var(--e4); }
+.montar.modo-dois .metade-tipos { display: flex; }
+.metade-tipos-rotulo { flex: 1; color: var(--texto-2); font-size: 14px; }
+.metade-tipo, .borda-modo { appearance: none; border: 0; cursor: pointer; padding: 9px 14px; border-radius: var(--raio-organico); background: var(--caramelo-vela); color: var(--texto-2); font: 500 14px/1 var(--fonte-texto); -webkit-tap-highlight-color: transparent; transition: background-color var(--rapido) var(--ease); }
+.metade-tipo:hover, .borda-modo:hover { color: var(--texto); background: var(--caramelo-vela-hover); }
+.metade-tipo[aria-pressed="true"], .borda-modo[aria-pressed="true"] { background: var(--caramelo); color: var(--caramelo-texto); }
+.metade-tipo:focus-visible, .borda-modo:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
 .metade { appearance: none; border: 0; text-align: left; cursor: pointer; display: grid; gap: 2px; padding: 10px 14px; border-radius: var(--raio);
   background: var(--caramelo-vela); color: var(--texto); font: 400 15px/1.25 var(--fonte-texto); min-width: 0; }
 .metade span { color: var(--texto-3); font-size: 13px; }
@@ -801,11 +812,21 @@ html:not(.js) .vitrine-texto { position: relative; top: auto; transform: none; m
 .metade:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
 
 .bordas { border: 0; margin: 0 0 var(--e5); padding: 0; min-width: 0; }
-.bordas legend { padding: 0; margin-bottom: var(--e3); color: var(--texto); font-size: 15px; }
+.bordas legend { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+.bordas-topo { display: flex; align-items: center; gap: 6px; margin-bottom: var(--e3); color: var(--texto); font-size: 15px; }
+.bordas-rotulo { flex: 1; }
+.borda-metades { display: none; grid-template-columns: 1fr 1fr; gap: var(--e2); margin-bottom: 8px; }
+.montar.borda-dois .borda-metades { display: grid; }
+.borda-metade { appearance: none; border: 0; cursor: pointer; text-align: left; padding: 9px 12px; border-radius: var(--raio); background: var(--caramelo-vela); color: var(--texto); font: 400 14px/1.1 var(--fonte-texto); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; -webkit-tap-highlight-color: transparent; }
+.borda-metade strong { font-weight: 500; }
+.borda-metade:hover { background: var(--caramelo-vela-hover); }
+.borda-metade[aria-pressed="true"] { background: var(--caramelo); color: var(--caramelo-texto); }
+.borda-metade:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
 .bordas-lista { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--e2); }
 .borda-opcao { position: relative; display: grid; justify-items: center; align-content: start; gap: 2px; text-align: center;
   padding: 10px 8px 10px; border-radius: var(--raio); background: var(--caramelo-vela); cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none;
   transition: background-color var(--rapido) var(--ease), transform 220ms var(--ease), color var(--rapido) var(--ease); }
+.bordas-grupo { flex: none; align-self: center; writing-mode: vertical-rl; rotate: 180deg; color: var(--caramelo); font-size: 14px; }
 .borda-opcao input { position: absolute; width: 1px; height: 1px; margin: 0; clip-path: inset(50%); }
 .borda-opcao img { width: 70px; height: 70px; margin-bottom: 4px; -webkit-user-drag: none; filter: drop-shadow(0 6px 6px var(--sombra)); transition: transform 500ms var(--ease); }
 .borda-nome { font-size: 15px; line-height: 1.15; }
@@ -1004,20 +1025,32 @@ html:not(.js) .vitrine-texto { position: relative; top: auto; transform: none; m
   .montar-cabeca { margin-bottom: 6px; scroll-margin-top: 60px; }
   .modo { padding: 9px 6px; }
   .montar-fixa { margin: 2px 0 4px; }
-  .montar-mesa { --m: max(150px, min(60vw, calc(100svh - 470px), 300px)); --pa-giro: 0deg; margin-right: calc(var(--m) * 0.43); }
+  .montar-mesa { --mais: 11px; --m: max(120px, calc(min(60vw, 100svh - 470px, 300px) - var(--mais))); --pa-giro: 0deg; margin-right: calc(var(--m) * 0.43); }
   .montar:not(.modo-dois) .info-tipo, .info-fatos { display: none; }
   .info-tipo { font-size: 12px; margin-bottom: 2px; }
   .info-nome { font-size: clamp(21px, 6.2vw, 26px); line-height: 1.08; margin-bottom: 3px; }
   .info-desc { font-size: 13px; line-height: 1.35; margin-bottom: 8px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .info-metades { margin-bottom: 8px; }
   .metade { padding-block: 6px; }
+  /* 2 sabores de pizza ou de borda: a pá encolhe um pouco para as escolhas caberem na mesma tela */
+  .montar.modo-dois .montar-mesa { --mais: 49px; }
+  .montar.borda-dois .montar-mesa { --mais: 50px; }
+  .montar.modo-dois.borda-dois .montar-mesa { --mais: 88px; }
+  .metade { padding-inline: 12px; }
+  .metade span { font-size: 12px; white-space: nowrap; }
+  .metade-tipos { margin-bottom: 6px; }
+  .metade-tipos-rotulo { font-size: 13px; }
+  .metade-tipo, .borda-modo { padding: 9px 12px; font-size: 13px; }
+  .borda-metade { font-size: 13px; }
   .bordas { margin-bottom: 8px; }
-  .bordas legend { margin-bottom: 4px; font-size: 13px; color: var(--texto-2); }
+  .bordas-topo { margin-bottom: 5px; font-size: 13px; color: var(--texto-2); }
+  .borda-metades { margin-bottom: 6px; }
   .bordas-carrossel { margin-inline: calc(var(--gutter) * -1); }
   .js .bordas-lista { padding-inline: 44px; scroll-padding-inline: 44px; scroll-snap-type: x proximity; }
   .js .borda-opcao { flex-basis: 88px; padding: 6px 4px; gap: 0; }
   .borda-opcao img { width: 44px; height: 44px; margin-bottom: 2px; }
-  .borda-nome { font-size: 13px; }
+  .borda-nome { font-size: 13px; white-space: nowrap; }
+  .js .borda-opcao { min-width: max-content; }
   .borda-preco { font-size: 11px; }
   .bordas-carrossel .carrossel-seta { top: 17px; width: 32px; height: 32px; }
   .bordas-carrossel .carrossel-seta--antes { left: 6px; }
@@ -1068,10 +1101,11 @@ html:not(.js) .vitrine-texto { position: relative; top: auto; transform: none; m
   .info-fatos { margin-bottom: 12px; font-size: 14px; }
   .info-metades { margin-bottom: 12px; }
   .bordas { margin-bottom: 12px; }
-  .bordas legend { margin-bottom: 6px; }
+  .bordas-topo { margin-bottom: 6px; }
   .js .borda-opcao { flex-basis: 108px; padding: 7px 6px; gap: 0; }
   .borda-opcao img { width: 50px; height: 50px; margin-bottom: 3px; }
   .borda-nome { white-space: nowrap; font-size: 14px; }
+  .js .borda-opcao { min-width: max-content; }
   .bordas-carrossel .carrossel-seta { top: 20px; }
   .palco-dica { margin: 6px 0 0; font-size: 13px; }
   .palco-carrossel { margin-top: 2px; }
@@ -1086,4 +1120,4 @@ html:not(.js) .vitrine-texto { position: relative; top: auto; transform: none; m
   @keyframes chega { from { opacity: 0; } to { opacity: 1; } }
 }
 /* notebook com tela baixa: a dica sai para sobrar espaço (o próprio botão já orienta) */
-@media (min-width: 901px) and (max-height: 700px) { .js .palco-dica { display: none; } }
+@media (min-width: 901px) and (max-height: 700px) { .js .palco-dica, .montar.modo-dois.borda-dois .info-fatos { display: none; } }
