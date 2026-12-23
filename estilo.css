@@ -766,6 +766,11 @@ html:not(.js) .vitrine-texto { position: relative; top: auto; transform: none; m
 .pz-borda, .fatia-borda { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
 .js .pz-borda { opacity: 0; transition: opacity 400ms var(--ease); }
 .js .pz-borda.posta { opacity: 1; }
+/* arco dourado: mostra na pizza qual lado está escolhido */
+.pz-lado { position: absolute; inset: -2.5%; border: 3px solid var(--ouro-3); border-radius: 50%; opacity: 0; pointer-events: none; }
+.pz.lado-a .pz-lado { opacity: 1; clip-path: inset(0 51% 0 0); }
+.pz.lado-b .pz-lado { opacity: 1; clip-path: inset(0 0 0 51%); }
+.voando .pz-lado { display: none; }
 .pz-borda--a { clip-path: inset(0 50% 0 0); }
 .pz-borda--b { clip-path: inset(0 0 0 50%); }
 .pz.borda-igual .pz-borda--a { clip-path: none; }
